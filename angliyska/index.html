@@ -175,6 +175,23 @@ th{font-size:13px;color:var(--muted);font-weight:600;background:var(--accent-sof
 .homebtns{display:grid;grid-template-columns:1fr;gap:8px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 @media (max-width:420px){.step{gap:6px;font-size:14px}.lrow .st{display:none}.lrow.done .st,.lrow.next .st{display:block}}
+
+.resume{background:var(--accent);color:#fff;border-radius:18px;padding:18px 18px 16px;margin:0 0 16px}
+.resume .rlabel{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.resume .rwhere{font-size:19px;font-weight:600;margin:6px 0 14px;line-height:1.3}
+.resume .rwhere small{display:block;font-size:14px;font-weight:500;opacity:.9;margin-top:4px}
+.resume .btn.primary{background:#fff;color:var(--accent);width:100%}
+.tools{margin:34px 0 10px}
+.tools h2{margin-bottom:12px}
+.tool{background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.tool b{font-size:16px}
+.tool p,.tool li{color:var(--muted);font-size:15px;line-height:1.45;margin:6px 0}
+.tool .steps{padding-left:20px;margin:6px 0 10px}
+.tool .btn{width:100%;margin-top:6px}
+.tool .how{margin-top:10px;background:var(--bg);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5}
+.tool textarea{width:100%;box-sizing:border-box;margin-top:10px;font:inherit;font-size:14px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);resize:vertical}
+.tool .msg{font-size:14px;margin-top:8px;min-height:1em;color:var(--good)}
+.tool .msg.err{color:var(--bad)}
 </style>
 
 <div class="wrap">
@@ -187,15 +204,44 @@ th{font-size:13px;color:var(--muted);font-weight:600;background:var(--accent-sof
       <h1>Англійська <em>з нуля</em></h1>
       <p class="sub" id="homeLead">Від алфавіту до умовних речень і пасиву. У кожному уроці правило, тест і текст з озвучкою кожного слова.</p>
     </header>
+    <div class="resume" id="resume" hidden>
+      <div class="rlabel">Ви зупинилися тут</div>
+      <div class="rwhere" id="rWhere"></div>
+      <button class="btn primary" id="rGo">Продовжити з цього місця →</button>
+    </div>
     <div class="prog">
       <div class="row"><span>Пройдено уроків</span><b id="pCount">0</b></div>
       <div class="bar"><i id="pBar" style="width:0"></i></div>
       <div class="homebtns">
         <button class="btn primary" id="continue">Почати: Урок 1</button>
         <button class="btn ghost" id="toDict">Словник</button>
+        <button class="btn ghost" id="toTools">📲 Ярлик на робочий стіл · перенести прогрес</button>
       </div>
     </div>
     <div id="mods"></div>
+
+    <section class="tools" id="tools">
+      <h2>Ярлик і прогрес</h2>
+      <div class="tool" id="installBox">
+        <b>📲 Ярлик на телефон або комп'ютер</b>
+        <p>Застосунок відкриватиметься з ярлика, як звичайна програма, без пошуку посилання.</p>
+        <button class="btn primary" id="installBtn">Встановити ярлик</button>
+        <div class="how" id="installHow" hidden></div>
+      </div>
+      <div class="tool">
+        <b>💾 Ваш прогрес зберігається сам</b>
+        <p>Пройдені уроки, бали й місце, де ви зупинилися, запам'ятовуються на цьому пристрої автоматично. Просто відкрийте застосунок знову — і натисніть «Продовжити».</p>
+      </div>
+      <div class="tool">
+        <b>🔁 Перенести прогрес на інший пристрій</b>
+        <p>Телефон і комп'ютер пам'ятають прогрес окремо. Щоб продовжити на іншому пристрої:</p>
+        <ol class="steps"><li>Тут натисніть «Отримати код» — код скопіюється.</li><li>Надішліть його собі (наприклад, у месенджер).</li><li>На іншому пристрої відкрийте застосунок, вставте код у поле нижче й натисніть «Завантажити».</li></ol>
+        <div class="homebtns"><button class="btn ghost" id="codeGet">Отримати код</button></div>
+        <textarea id="codeBox" rows="2" placeholder="Вставте сюди код прогресу"></textarea>
+        <div class="homebtns"><button class="btn ghost" id="codeLoad">Завантажити прогрес</button></div>
+        <div class="msg" id="codeMsg" role="status"></div>
+      </div>
+    </section>
   </main>
 
   <!-- LESSON -->
@@ -2248,6 +2294,18 @@ function showHome(){
   const cBtn = document.getElementById("continue");
   cBtn.textContent = doneN===0 ? `Почати: Урок 1 · ${nextL.short}` : doneN===LESSONS.length ? `Курс пройдено! Повторити урок ${LESSONS.length}` : `Продовжити: Урок ${ni} · ${nextL.short}`;
   cBtn.onclick = ()=>{ location.hash = nextL.id; };
+  const last = store.get("enLast"), lastL = last && LESSONS.find(l=>l.id===last.id);
+  const rBox = document.getElementById("resume");
+  if(lastL && !isDone(lastL.id)){
+    const li = LESSONS.indexOf(lastL)+1, stepName = {rule:"Правило",test:"Тест",text:"Текст"}[last.step]||"Правило";
+    const pp = prog[lastL.id]||{};
+    const doneSteps = ["rule","test","text"].filter(k=>pp[k]).length;
+    document.getElementById("rWhere").innerHTML = `Урок ${li} · ${lastL.short}<small>Крок «${stepName}» · виконано кроків: ${doneSteps} з 3</small>`;
+    document.getElementById("rGo").onclick = ()=>{ window.__resumeStep = last.step; if(location.hash==="#"+lastL.id) route(); else location.hash = lastL.id; };
+    rBox.hidden = false;
+    cBtn.textContent = `Наступний новий урок: ${ni} · ${nextL.short}`;
+    cBtn.className = "btn ghost"; cBtn.hidden = (lastL===nextL);
+  } else { rBox.hidden = true; cBtn.className = "btn primary"; cBtn.hidden = false; }
   const box = document.getElementById("mods"); box.innerHTML="";
   MODS.forEach(m=>{
     const sec = document.createElement("div"); sec.className="mod";
@@ -2287,7 +2345,8 @@ function openLesson(l){
      (L.quiz.some(q=>q.say) ? `${L.quiz.length} питань. Де є ▶, спочатку послухайте.` : `${L.quiz.length} питань. Відповідь і пояснення видно одразу.`);
   if(!L.isTest){ renderRule(); renderStory(); }
   renderQuiz();
-  go(L.isTest ? "test" : "rule");
+  const rs = window.__resumeStep; window.__resumeStep = null;
+  go(L.isTest ? "test" : (rs || "rule"));
 }
 function go(id){
   ["rule","test","text"].forEach(s=>{
@@ -2297,6 +2356,8 @@ function go(id){
     t.classList.toggle("done", !!(prog[L.id]&&prog[L.id][s]) && s!==id);
   });
   if(!L.isTest && id!=="rule"){ P(L.id).rule=true; save(); }
+  if(!L.isTest && id==="text"){ P(L.id).text=true; save(); }
+  if(!L.isTest) store.set("enLast",{id:L.id,step:id,t:Date.now()});
   stopAll(); window.scrollTo({top:0});
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]"); if(b) go(b.dataset.go);});
@@ -2493,6 +2554,48 @@ document.getElementById("trBtn").onclick=function(){
   this.setAttribute("aria-pressed",on);
   document.querySelectorAll(".tr").forEach(t=>t.hidden=!on);
 };
+
+
+/* ======================= INSTALL + PROGRESS TRANSFER ======================= */
+document.getElementById("toTools").onclick=()=>document.getElementById("tools").scrollIntoView({behavior:"smooth"});
+(function(){
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const box=document.getElementById("installBox"), btn=document.getElementById("installBtn"), how=document.getElementById("installHow");
+  if(standalone){ box.querySelector("p").textContent="Ярлик уже встановлено — ви відкрили застосунок з нього."; btn.hidden=true; }
+  let deferred=null;
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;});
+  window.addEventListener("appinstalled",()=>{how.hidden=false;how.innerHTML="✅ Ярлик встановлено. Шукайте значок «Англійська» на робочому столі або екрані телефону.";btn.hidden=true;});
+  const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1), android=/Android/.test(ua), safari=/Safari/.test(ua)&&!/Chrome|CriOS|Edg/.test(ua);
+  btn.onclick=async()=>{
+    if(deferred){ deferred.prompt(); const r=await deferred.userChoice; deferred=null; if(r.outcome!=="accepted"){how.hidden=false;how.textContent="Встановлення скасовано. Натисніть кнопку ще раз, коли будете готові.";} return; }
+    how.hidden=false;
+    if(ios) how.innerHTML="<b>На iPhone / iPad (Safari):</b><br>1. Унизу екрана натисніть кнопку «Поділитися» (квадрат зі стрілкою вгору).<br>2. Прогорніть список і виберіть «На екран Додому».<br>3. Натисніть «Додати» — значок «Англійська» з'явиться на екрані.";
+    else if(android) how.innerHTML="<b>На Android (Chrome):</b><br>1. Натисніть меню ⋮ у правому верхньому куті.<br>2. Виберіть «Встановити застосунок» або «Додати на головний екран».<br>3. Підтвердьте — значок з'явиться на екрані.";
+    else if(safari) how.innerHTML="<b>На Mac (Safari):</b><br>1. У верхньому меню виберіть «Файл».<br>2. Натисніть «Додати в Dock».<br>3. Застосунок з'явиться в Dock і в папці «Програми».";
+    else how.innerHTML="<b>На комп'ютері (Chrome або Edge):</b><br>1. Праворуч в адресному рядку натисніть значок встановлення (монітор зі стрілкою) або меню ⋮.<br>2. Виберіть «Встановити „Англійська з нуля“» (у меню: «Трансляція, збереження й надсилання» → «Установити сторінку як застосунок»).<br>3. Ярлик з'явиться на робочому столі й у меню «Пуск» / «Програми».";
+  };
+  // progress code: EN1.<base64 JSON>
+  const msg=document.getElementById("codeMsg"), ta=document.getElementById("codeBox");
+  const say=(t,err)=>{msg.textContent=t;msg.classList.toggle("err",!!err);};
+  document.getElementById("codeGet").onclick=async()=>{
+    const data={p:prog,k:known,l:store.get("enLast")};
+    const code="EN1."+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+    ta.value=code; ta.select();
+    try{ await navigator.clipboard.writeText(code); say("✅ Код скопійовано. Надішліть його собі та вставте на іншому пристрої."); }
+    catch(e){ say("Код у полі нижче — виділіть його й скопіюйте вручну."); }
+  };
+  document.getElementById("codeLoad").onclick=()=>{
+    const v=ta.value.trim();
+    if(!v.startsWith("EN1.")) return say("Це не схоже на код прогресу. Скопіюйте код повністю — він починається з «EN1.»",true);
+    try{
+      const d=JSON.parse(decodeURIComponent(escape(atob(v.slice(4)))));
+      Object.keys(prog).forEach(k=>delete prog[k]); Object.assign(prog,d.p||{}); save();
+      Object.keys(known).forEach(k=>delete known[k]); Object.assign(known,d.k||{}); saveKnown();
+      if(d.l) store.set("enLast",d.l);
+      ta.value=""; showHome(); say("✅ Прогрес завантажено. Натисніть «Продовжити з цього місця» вгорі.");
+    }catch(e){ say("Код пошкоджений або неповний. Скопіюйте його ще раз.",true); }
+  };
+})();
 
 route();
 </script>
