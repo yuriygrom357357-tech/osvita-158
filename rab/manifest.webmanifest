@@ -1,0 +1,16 @@
+{
+  "name": "РАБ — Робить Автоматично Бланки",
+  "short_name": "РАБ",
+  "description": "Документи за зразком: рапорти, накази, службові записки. Працює без інтернету.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eceee9",
+  "theme_color": "#24302a",
+  "lang": "uk",
+  "icons": [
+    { "src": "icons/icon128.png", "sizes": "128x128", "type": "image/png" },
+    { "src": "icons/icon256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "icons/icon512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

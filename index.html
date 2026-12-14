@@ -50,6 +50,8 @@ h3{font:600 26px/1.15 var(--disp);margin:12px 0 10px}
 .card p{color:var(--muted);margin:0 0 12px}
 .open{display:inline-block;margin-top:6px;font:600 15px/1 var(--body);text-decoration:none;color:#14100a;background:var(--accent);padding:13px 18px}
 .open:hover{filter:brightness(1.08)}
+.open.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);margin-left:0;margin-top:10px}
+.plain{margin:4px 0 14px;padding-left:18px;color:var(--muted)}
 .combat{background:linear-gradient(180deg,#121615,#0b0d0c)}
 .combat .eyebrow{color:var(--red)}
 .combat .tag{border-color:var(--red);color:var(--red)}
@@ -189,6 +191,22 @@ footer strong{color:var(--fg);font-weight:600}
           <li>вбудовані правила безпеки публікацій і блокування одним натиском.</li>
         </ul>
         <p class="access">🔒 Вхід за паролем · доступ надає розробник</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="media"><video controls preload="metadata" playsinline poster="media/rab-poster.jpg" src="media/rab.mp4"></video></div>
+      <div>
+        <span class="tag">Діловодство</span>
+        <h3>«РАБ» — Робить Автоматично Бланки</h3>
+        <p>Проста програма для документів за зразком: рапорти, накази, службові записки. Береш готовий документ як зразок, програма сама знаходить у ньому поля — прізвища, дати, номери, — вписуєш нові дані, і новий документ готовий. Можна одразу на весь список із таблиці.</p>
+        <ul class="plain">
+          <li>зберігає у PDF, Word, Excel та інших форматах, друкує, копіює;</li>
+          <li>працює без інтернету; з інтернетом підключається Gemini, який пише документ за темою;</li>
+          <li>писар-підказувач і покрокові інструкції біля кожної кнопки.</li>
+        </ul>
+        <p>Відкривається в Google Chrome за посиланням — після першого відкриття працює й без інтернету. Значок «Встановити» в адресному рядку додає ярлик на робочий стіл.</p>
+        <a class="open" href="rab/" target="_blank" rel="noopener">Відкрити в Chrome ↗</a>
+        <a class="open ghost" href="rab/RAB-Chrome-1.0.0.zip" download>Завантажити розширення для Chrome (.zip)</a>
       </div>
     </div>
   </div>

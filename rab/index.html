@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>РАБ — Робить Автоматично Бланки</title>
+<link rel="icon" href="icons/icon48.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#24302a">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <button class="side-toggle" data-action="toggle-side" id="btn-side" title="Показати / сховати сховище">☰</button>
+  <div class="brand">
+    <div class="brand-mark">Р</div>
+    <div class="brand-text"><b>РАБ</b><span class="decode"><i>Р</i>обить <i>А</i>втоматично <i>Б</i>ланки</span></div>
+  </div>
+  <nav class="steps" id="steps">
+    <button class="step active" data-view="sources" id="tab-sources"><i>1</i>Файли і папки</button>
+    <span class="step-arrow">›</span>
+    <button class="step" data-view="sample" id="tab-sample"><i>2</i>Зразок</button>
+    <span class="step-arrow">›</span>
+    <button class="step" data-view="doc" id="tab-doc"><i>3</i>Новий документ</button>
+  </nav>
+  <div class="top-right">
+    <button class="pill" id="net-pill" data-action="open-settings" title="Стан підключення до Gemini"><span class="dot"></span><span id="net-text">Офлайн</span></button>
+    <button class="btn ghost light" data-action="open-help" id="btn-help">Довідка</button>
+    <button class="btn ghost light" data-action="open-settings" id="btn-settings">Налаштування</button>
+  </div>
+</header>
+
+<div class="main">
+  <!-- ======= СХОВИЩЕ ======= -->
+  <aside class="side">
+    <div class="side-head">
+      <h2>Сховище</h2>
+      <button class="help-q" data-help="h-store" title="Як працює сховище">?</button>
+    </div>
+    <div class="help-box" id="h-store">
+      <b>Сховище — це ваші папки всередині додатка.</b>
+      <ol>
+        <li>Натисніть <b>«+ Папка»</b>, щоб створити папку (наприклад «Рапорти»).</li>
+        <li>Клацніть на папку, щоб вибрати її. Вибрана папка підсвічена зеленим.</li>
+        <li>Натисніть <b>«Додати файли»</b> або перетягніть файли мишкою у вікно — вони потраплять у вибрану папку.</li>
+        <li>Значки: 📄 файл-джерело, ★ зразок, ✎ готовий документ.</li>
+        <li>Все зберігається на цьому комп'ютері, інтернет не потрібен.</li>
+      </ol>
+    </div>
+    <input class="search" id="search" type="search" placeholder="Пошук у сховищі…">
+    <div class="side-actions">
+      <button class="btn small" data-action="new-folder" id="btn-new-folder">+ Папка</button>
+      <button class="btn small primary" data-action="add-files" id="btn-add-files">Додати файли</button>
+      <input type="file" id="file-input" multiple hidden accept=".docx,.dotx,.xlsx,.xlsm,.odt,.csv,.tsv,.txt,.md,.rtf,.html,.htm,.pdf,.png,.jpg,.jpeg,.webp,.doc,.xls">
+    </div>
+    <div class="tree" id="tree"></div>
+    <div class="side-foot">
+      <button class="btn small ghost" data-action="backup" id="btn-backup" title="Зберегти все в один файл (наприклад, на флешку)">Резервна копія</button>
+      <button class="btn small ghost" data-action="restore" id="btn-restore" title="Відновити дані з файлу резервної копії">Відновити</button>
+      <input type="file" id="restore-input" accept=".rab,.json" hidden>
+    </div>
+  </aside>
+
+  <!-- ======= 1. ФАЙЛИ І ПАПКИ ======= -->
+  <section class="view active" id="view-sources">
+    <div class="view-head">
+      <div>
+        <div class="crumb">Крок 1</div>
+        <h1 id="src-title">Файли і папки</h1>
+        <p class="lead">Матеріали, з яких формуються документи: старі документи, списки, таблиці, накази.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn" data-action="rename-folder" id="btn-rename-folder">Перейменувати папку</button>
+        <button class="btn danger-ghost" data-action="delete-folder" id="btn-delete-folder">Видалити папку</button>
+        <button class="help-q" data-help="h-src">?</button>
+      </div>
+    </div>
+    <div class="help-box" id="h-src">
+      <b>Як додати матеріали</b>
+      <ol>
+        <li>Зліва виберіть папку (або створіть нову кнопкою «+ Папка»).</li>
+        <li>Натисніть «Додати файли» або перетягніть файли з комп'ютера в цю область.</li>
+        <li>Підтримуються: Word (.docx), Excel (.xlsx), .odt, .csv, .txt, .rtf, .html, PDF і фото. Старі .doc/.xls спочатку збережіть у Word/Excel як .docx/.xlsx.</li>
+        <li>Клацніть на файл, щоб побачити його вміст праворуч.</li>
+        <li>Кнопка <b>«Зробити зразком»</b> перетворює готовий документ на зразок, з якого будуть створюватись нові (крок 2).</li>
+        <li>PDF і фото читає тільки Gemini (коли є інтернет). Без інтернету з них текст не береться.</li>
+      </ol>
+    </div>
+    <div class="src-layout">
+      <div class="drop" id="drop">
+        <div class="cards" id="cards"></div>
+        <div class="drop-hint" id="drop-hint">
+          <div class="drop-icon">⬇</div>
+          <b>Перетягніть файли сюди</b>
+          <span>або натисніть «Додати файли» зліва</span>
+        </div>
+      </div>
+      <div class="preview" id="preview">
+        <div class="empty-note">Виберіть файл, щоб переглянути його вміст.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======= 2. ЗРАЗОК ======= -->
+  <section class="view" id="view-sample">
+    <div class="view-head">
+      <div>
+        <div class="crumb">Крок 2</div>
+        <h1>Зразок документа</h1>
+        <p class="lead">Готовий документ-приклад. Позначте в ньому <span class="fld-demo">поля</span> — те, що змінюється в кожному новому документі.</p>
+      </div>
+      <div class="head-actions">
+        <select id="sample-select" class="select" title="Виберіть зразок"></select>
+        <button class="btn" data-action="new-sample" id="btn-new-sample">+ Новий зразок</button>
+        <button class="help-q" data-help="h-sample">?</button>
+      </div>
+    </div>
+    <div class="help-box" id="h-sample">
+      <b>Як зробити зразок</b>
+      <ol>
+        <li>Натисніть «+ Новий зразок»: вставте текст готового документа, або візьміть файл зі сховища, або почніть з порожнього аркуша.</li>
+        <li>Виділіть мишкою слово, яке змінюється (наприклад прізвище або дату) і натисніть <b>«Зробити полем»</b>. Дайте полю зрозумілу назву: «ПІБ», «Дата», «Причина».</li>
+        <li>Кнопка <b>«Знайти поля автоматично»</b> сама шукає дати, номери, звання з прізвищами, військові частини — вам лишається поставити галочки.</li>
+        <li>Щоб прибрати поле — клацніть на нього і натисніть «Прибрати поле».</li>
+        <li>Натисніть <b>«Зберегти зразок»</b>, потім <b>«Далі: створити документ»</b>.</li>
+      </ol>
+    </div>
+    <div class="editor-layout two">
+      <div class="editor-col">
+        <div class="toolbar" id="tb-sample"></div>
+        <div class="page-wrap"><div class="page" id="sample-page" contenteditable="true" spellcheck="true"></div></div>
+      </div>
+      <aside class="panel">
+        <label class="lbl">Назва зразка</label>
+        <input class="input" id="sample-name" placeholder="Наприклад: Рапорт на відпустку">
+        <label class="lbl">Папка</label>
+        <select class="select" id="sample-folder"></select>
+        <div class="panel-sec">
+          <div class="sec-title">Поля зразка <button class="help-q" data-help="h-fields">?</button></div>
+          <div class="help-box" id="h-fields">Поле — це місце, яке ви заповнюєте для кожного нового документа. У тексті воно підсвічене жовтим. Тут можна перейменувати поле (клацніть на назву) або видалити його (×) — текст при цьому залишиться.</div>
+          <div class="field-actions">
+            <button class="btn small primary" data-action="mark-field" id="btn-mark-field">Зробити полем</button>
+            <button class="btn small" data-action="auto-fields" id="btn-auto-fields">Знайти поля автоматично</button>
+            <button class="btn small ghost" data-action="unmark-field" id="btn-unmark-field">Прибрати поле</button>
+          </div>
+          <ul class="field-list" id="field-list"></ul>
+        </div>
+        <div class="panel-bottom">
+          <button class="btn wide" data-action="save-sample" id="btn-save-sample">Зберегти зразок</button>
+          <button class="btn wide primary big" data-action="go-doc" id="btn-go-doc">Далі: створити документ →</button>
+          <button class="btn wide danger-ghost small" data-action="delete-sample" id="btn-delete-sample">Видалити зразок</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ======= 3. НОВИЙ ДОКУМЕНТ ======= -->
+  <section class="view" id="view-doc">
+    <div class="doc-layout">
+      <aside class="panel gen" id="gen-panel">
+        <div class="crumb">Крок 3</div>
+        <h1 class="h-small">Новий документ</h1>
+        <label class="lbl">За зразком</label>
+        <select class="select" id="gen-sample"></select>
+        <div class="panel-sec">
+          <div class="sec-title">Що змінити <button class="help-q" data-help="h-gen">?</button></div>
+          <div class="help-box" id="h-gen">
+            <ol>
+              <li>Впишіть нові значення в поля. Порожнє поле залишить текст зі зразка.</li>
+              <li>Натисніть <b>«Сформувати документ»</b> — він з'явиться праворуч. Працює без інтернету.</li>
+              <li>Можна «показати» дані: поставте галочку на файлі нижче й натисніть «Заповнити поля з файлу». Програма шукає рядки виду «ПІБ: Іваненко І.І.» або таблицю з назвами стовпців як у полях.</li>
+              <li>Якщо є інтернет і ключ Gemini — напишіть тему своїми словами і натисніть «Сформувати з Gemini»: він напише новий текст за зразком.</li>
+              <li>«Пакетом з таблиці» — один документ на кожен рядок таблиці (наприклад, рапорти на весь список).</li>
+            </ol>
+          </div>
+          <div id="gen-fields" class="gen-fields"></div>
+          <label class="lbl">Тема / що має бути в новому документі</label>
+          <textarea class="input" id="gen-topic" rows="3" placeholder="Наприклад: рапорт на щорічну відпустку 15 діб з 20.01.2027, солдат Петренко О.В."></textarea>
+        </div>
+        <div class="panel-sec">
+          <div class="sec-title">Показати файли-джерела</div>
+          <div class="src-pick" id="src-pick"></div>
+          <button class="btn small wide" data-action="fill-from-file" id="btn-fill-file">Заповнити поля з вибраного файлу</button>
+        </div>
+        <div class="gen-buttons">
+          <button class="btn primary big wide" data-action="generate" id="btn-generate">Сформувати документ</button>
+          <button class="btn ai wide" data-action="generate-ai" id="btn-generate-ai">✦ Сформувати з Gemini</button>
+          <div class="ai-note" id="ai-note"></div>
+          <button class="btn wide" data-action="batch" id="btn-batch">Пакетом з таблиці…</button>
+        </div>
+      </aside>
+
+      <div class="editor-col">
+        <div class="doc-bar">
+          <input class="title-input" id="doc-title" placeholder="Назва документа">
+          <span class="save-state" id="save-state"></span>
+          <div class="doc-actions" id="doc-actions">
+            <button class="btn primary" data-action="save-doc" id="btn-save-doc">Зберегти</button>
+            <button class="btn" data-action="copy-doc" id="btn-copy">Копіювати</button>
+            <button class="btn" data-action="export" data-fmt="pdf" id="btn-pdf">PDF</button>
+            <button class="btn" data-action="export" data-fmt="docx" id="btn-docx">Word</button>
+            <button class="btn" data-action="export" data-fmt="xlsx" id="btn-xlsx">Excel</button>
+            <div class="menu-wrap">
+              <button class="btn" data-action="toggle-more" id="btn-more">Інші ▾</button>
+              <div class="menu" id="more-menu">
+                <button data-action="export" data-fmt="rtf" id="btn-rtf">RTF (WordPad, LibreOffice)</button>
+                <button data-action="export" data-fmt="odt" id="btn-odt">ODT (LibreOffice)</button>
+                <button data-action="export" data-fmt="txt" id="btn-txt">TXT (простий текст)</button>
+                <button data-action="export" data-fmt="html" id="btn-html">HTML (веб-сторінка)</button>
+                <button data-action="export" data-fmt="md" id="btn-md">Markdown</button>
+                <button data-action="export" data-fmt="print" id="btn-print">Друк на принтері</button>
+              </div>
+            </div>
+            <button class="help-q" data-help="h-doc">?</button>
+          </div>
+        </div>
+        <div class="help-box" id="h-doc">
+          <b>Що можна робити з документом</b>
+          <ol>
+            <li><b>Редагувати</b> — просто клацніть у текст і пишіть. Панель кнопок над аркушем: жирний, курсив, вирівнювання, списки, таблиця, «Знайти і замінити».</li>
+            <li><b>Зберегти</b> — документ ляже у вибрану папку сховища. Після першого збереження зміни зберігаються самі.</li>
+            <li><b>Копіювати</b> — копіює текст з оформленням, далі вставте (Ctrl+V) у Word, месенджер, пошту.</li>
+            <li><b>PDF</b> — відкриється вікно друку; у полі «Принтер / Призначення» виберіть «Зберегти як PDF» і натисніть «Зберегти».</li>
+            <li><b>Word / Excel / Інші</b> — файл завантажиться в папку «Завантаження».</li>
+            <li><b>Оформлення</b> праворуч: готові варіанти або власне (шрифт, розмір, поля сторінки, відступи).</li>
+            <li><b>Gemini</b> (рядок під кнопками, коли є інтернет): напишіть, що змінити — «зроби офіційніше», «скороти», «виправ помилки».</li>
+          </ol>
+        </div>
+        <div class="toolbar" id="tb-doc"></div>
+        <div class="ai-bar" id="ai-bar">
+          <span class="ai-badge">✦ Gemini</span>
+          <input class="input" id="ai-prompt" placeholder="Напишіть, що змінити в документі… (наприклад: зроби офіційніше)">
+          <button class="btn ai small" data-action="ai-edit" id="btn-ai-edit">Виконати</button>
+          <div class="chips">
+            <button class="chip" data-action="ai-chip" data-p="Виправ орфографічні та пунктуаційні помилки, нічого не змінюючи по суті.">Виправ помилки</button>
+            <button class="chip" data-action="ai-chip" data-p="Зроби текст офіційнішим, у стилі військового діловодства ЗСУ.">Офіційніше</button>
+            <button class="chip" data-action="ai-chip" data-p="Скороти текст, залишивши всю суть і реквізити.">Скоротити</button>
+            <button class="chip" data-action="ai-chip" data-p="Переклади документ англійською мовою, зберігши структуру.">Англійською</button>
+          </div>
+        </div>
+        <div class="page-wrap"><div class="page" id="doc-page" contenteditable="true" spellcheck="true"></div></div>
+      </div>
+
+      <aside class="panel style-panel" id="style-panel">
+        <div class="sec-title">Оформлення <button class="help-q" data-help="h-style">?</button></div>
+        <div class="help-box" id="h-style">
+          <ol>
+            <li>Клацніть на готовий варіант — аркуш одразу зміниться.</li>
+            <li>«Оформити самому» — змініть шрифт, розмір, інтервал, поля сторінки. Все видно одразу.</li>
+            <li>«Зберегти як мій стиль» — ваш варіант з'явиться в списку готових.</li>
+            <li>Оформлення потрапляє в PDF, Word, RTF і HTML. В Excel — лише текст і таблиці.</li>
+          </ol>
+        </div>
+        <div class="presets" id="presets"></div>
+        <details class="custom" id="custom-style" open>
+          <summary>Оформити самому</summary>
+          <label class="lbl">Шрифт</label>
+          <select class="select" id="st-font">
+            <option>Times New Roman</option><option>Arial</option><option>Calibri</option><option>Georgia</option><option>Verdana</option><option>Courier New</option>
+          </select>
+          <div class="grid2">
+            <div><label class="lbl">Розмір, пт</label><input class="input" type="number" id="st-size" min="8" max="24" step="0.5"></div>
+            <div><label class="lbl">Міжрядковий</label><input class="input" type="number" id="st-line" min="0.8" max="3" step="0.05"></div>
+            <div><label class="lbl">Абзацний відступ, см</label><input class="input" type="number" id="st-indent" min="0" max="3" step="0.25"></div>
+            <div><label class="lbl">Після абзацу, пт</label><input class="input" type="number" id="st-after" min="0" max="24" step="1"></div>
+          </div>
+          <label class="lbl">Вирівнювання основного тексту</label>
+          <select class="select" id="st-align"><option value="justify">По ширині</option><option value="left">Ліворуч</option><option value="center">По центру</option></select>
+          <label class="lbl">Поля сторінки, мм (верх · право · низ · ліво)</label>
+          <div class="grid4">
+            <input class="input" type="number" id="st-mt" min="5" max="50"><input class="input" type="number" id="st-mr" min="5" max="50"><input class="input" type="number" id="st-mb" min="5" max="50"><input class="input" type="number" id="st-ml" min="5" max="50">
+          </div>
+          <button class="btn small wide" data-action="save-style" id="btn-save-style">Зберегти як мій стиль</button>
+        </details>
+      </aside>
+    </div>
+  </section>
+</div>
+
+<div class="coach" id="coach">
+  <button class="coach-face" id="coach-face" data-action="coach-toggle" title="Підказки писаря: що робити далі">
+    <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="24" cy="26" r="17" fill="#f2c9a0"/><path d="M8 22 Q24 4 40 22 L40 25 L8 25Z" fill="#4c5d33"/><rect x="6" y="22" width="36" height="4" rx="2" fill="#3b4826"/><circle cx="18" cy="28" r="2.2" fill="#222"/><circle cx="30" cy="28" r="2.2" fill="#222"/><path d="M18 35 Q24 40 30 35" stroke="#7a3b22" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+  </button>
+  <div class="coach-box" id="coach-box">
+    <div class="coach-title">Що робити зараз:</div>
+    <div class="coach-text" id="coach-text"></div>
+    <button class="btn primary" id="coach-do" data-action="coach-do">Зробити це</button>
+    <button class="x" data-action="coach-toggle" id="coach-x" title="Згорнути підказки">−</button>
+  </div>
+</div>
+<footer class="foot">
+  <span>РАБ — Робить Автоматично Бланки · працює без інтернету · дані зберігаються лише на цьому комп'ютері</span>
+  <span>Автор ідеї та розробка: Юрій Мельничук, позивний «Композитор»</span>
+</footer>
+
+<div class="modal-back" id="modal-back">
+  <div class="modal" id="modal">
+    <div class="modal-head"><h3 id="modal-title"></h3><button class="x" data-action="modal-close" id="modal-x">×</button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+<div class="hero" id="hero" aria-live="polite">
+  <div class="hero-bubble" id="hero-bubble">Я все зробив!</div>
+  <svg class="hero-svg" viewBox="0 0 120 150" width="120" height="150" aria-hidden="true">
+    <ellipse cx="60" cy="146" rx="34" ry="4" fill="rgba(0,0,0,.18)"/>
+    <g class="hero-body">
+      <rect x="36" y="78" width="48" height="52" rx="10" fill="#5b6e3e"/>
+      <rect x="36" y="78" width="48" height="52" rx="10" fill="url(#cam)" opacity=".5"/>
+      <rect x="54" y="84" width="12" height="9" rx="2" fill="#3f4f2a"/>
+      <rect x="40" y="126" width="15" height="16" rx="4" fill="#2c3520"/>
+      <rect x="65" y="126" width="15" height="16" rx="4" fill="#2c3520"/>
+      <circle cx="60" cy="58" r="24" fill="#f2c9a0"/>
+      <ellipse cx="51" cy="56" rx="3" ry="3.6" fill="#222"/><ellipse cx="69" cy="56" rx="3" ry="3.6" fill="#222"/>
+      <circle cx="52" cy="55" r="1" fill="#fff"/><circle cx="70" cy="55" r="1" fill="#fff"/>
+      <path d="M50 66 Q60 75 70 66" stroke="#7a3b22" stroke-width="2.6" fill="#b5503a" stroke-linecap="round"/>
+      <circle cx="44" cy="64" r="3.4" fill="#f09a86" opacity=".7"/><circle cx="76" cy="64" r="3.4" fill="#f09a86" opacity=".7"/>
+      <path d="M33 46 Q60 22 87 46 L88 50 L32 50 Z" fill="#4c5d33"/>
+      <rect x="30" y="47" width="60" height="6" rx="3" fill="#3b4826"/>
+      <path d="M57 33 l3 -5 l3 5 l-3 3 z" fill="#e0b93c"/>
+      <g class="hero-arm-r"><rect x="80" y="84" width="11" height="30" rx="5.5" fill="#5b6e3e"/><circle cx="85.5" cy="114" r="6" fill="#f2c9a0"/></g>
+      <g class="hero-arm-l"><rect x="29" y="84" width="11" height="30" rx="5.5" fill="#5b6e3e"/>
+        <rect x="16" y="102" width="22" height="28" rx="2" fill="#fff" stroke="#999"/><path d="M20 109h14M20 114h14M20 119h10" stroke="#888" stroke-width="1.5"/>
+        <path d="M22 125 l4 3 l7 -8" stroke="#3f6b35" stroke-width="2.4" fill="none"/></g>
+    </g>
+    <defs><pattern id="cam" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="5" r="4" fill="#3d4a28"/><circle cx="12" cy="12" r="3.5" fill="#7d8a52"/></pattern></defs>
+  </svg>
+  <div class="papers" id="papers"></div>
+</div>
+<iframe id="print-frame" title="print" class="print-frame"></iframe>
+
+<script src="lib/zip.js"></script>
+<script src="lib/formats.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
