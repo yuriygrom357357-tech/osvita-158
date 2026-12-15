@@ -1,4 +1,4 @@
-const C='bzvp-1797344994624';const F=['./','index.html','jszip.min.js','pdf.min.js','pdf.worker.min.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='bzvp-1797345117488';const F=['./','index.html','jszip.min.js','pdf.min.js','pdf.worker.min.js','manifest.webmanifest','icon-192.png','icon-512.png','icon.ico'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(fetch(e.request).then(r=>{const cl=r.clone();caches.open(C).then(c=>c.put(e.request,cl));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))))});

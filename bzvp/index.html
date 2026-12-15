@@ -1586,7 +1586,8 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
       h('div', { class: 'brand' }, logoSvg(), h('div', null, h('b', null, 'БЗВП'), h('small', null, 'план-конспекти · презентації · плани'))),
       h('div', { class: 'sp' }),
       h('span', { class: 'chip ' + (ST.base ? 'ok' : 'warn'), id: 'baseChip', title: 'Стан бази джерел' }, ST.base ? `База: ${BZ.allLessons(ST.base.program).length} занять · ${ST.base.docs.length} ДМ/СТІ` : 'База не завантажена'),
-      h('span', { class: 'chip ' + (SET.useGemini && SET.geminiKey ? 'ok' : ''), id: 'aiChip' }, SET.useGemini && SET.geminiKey ? 'Gemini: увімкнено' : 'Режим: офлайн'));
+      h('span', { class: 'chip ' + (SET.useGemini && SET.geminiKey ? 'ok' : ''), id: 'aiChip' }, SET.useGemini && SET.geminiKey ? 'Gemini: увімкнено' : 'Режим: офлайн'),
+      h('button', { class: 'btn sm', id: 'btnShortcut', style: { background: '#b08d57', borderColor: '#b08d57', color: '#1e231c' }, title: 'Іконка «БЗВП» на робочому столі', onclick: () => shortcutModal() }, '⬇ Ярлик на робочий стіл'));
     const main = h('main', { id: 'main', tabindex: '-1' });
     document.body.appendChild(h('div', { class: 'app' }, top, nav, main));
     document.body.appendChild(h('div', { id: 'printArea' }));
@@ -2358,7 +2359,54 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     m.appendChild(sec('Звідки береться зміст', ['<b>Програма БЗВП</b> — тема, заняття, години, умови (місце, метод), наративи, методичні рекомендації.', '<b>ДМ до СТІ</b> — основний зміст навчальних питань. Біля кожного абзацу у перегляді видно сторінку ДМ, звідки його взято.', '<b>СТІ</b> — мета (підзавдання), контрольні питання (оціночні листи «Чи знає/вміє…»), заходи безпеки, література.', '<b>Шаблони 158 НЦ</b> — вигляд документів. Додаток заповнює їх, не змінюючи оформлення.']));
     m.appendChild(sec('Плани на тиждень і місяць', ['Розділ <b>«Плани»</b>: додайте свої групи та дату їх першого дня навчання.', 'Оберіть тиждень/місяць — побачите розклад за «Типовим алгоритмом БЗВП».', '«Лише мої предмети» — тільки ваші заняття. «Створити конспекти за період» — архів з усіма конспектами.']));
     m.appendChild(sec('Коли змінилась Програма, ДМ чи шаблон', ['<b>Джерела</b> → <b>«⟳ Оновити джерела»</b> → додайте нові файли → <b>«Застосувати»</b>.', 'Щоб колеги отримали те саме — <b>«⬇ Зберегти пакет бази»</b> і передайте файл. Вони відкриють його кнопкою «Відкрити пакет бази».']));
+    m.appendChild(sec('Ярлик на робочому столі', ['Натисніть кнопку <b>«⬇ Ярлик на робочий стіл»</b> угорі праворуч.', 'Найкраще — <b>«Встановити «БЗВП» на комп’ютер»</b>: іконка з’явиться на робочому столі сама.', 'Або скачайте файл-ярлик для Windows чи Mac і перетягніть його з «Завантажень» на робочий стіл.']));
     m.appendChild(sec('Без інтернету', ['Усе, крім Gemini, працює без інтернету: база й редакції зберігаються у браузері на цьому комп’ютері.', 'Щоб не втратити редакції — час від часу робіть «Мої редакції → Експорт усіх».']));
+  }
+
+  /* ================= ЯРЛИК НА РОБОЧИЙ СТІЛ ================= */
+  const ONLINE_URL = 'https://yuriygrom357357-tech.github.io/osvita-158/bzvp/';
+  let installEvt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+  window.addEventListener('appinstalled', () => { installEvt = null; toast('Готово: «БЗВП» встановлено — іконка є на робочому столі та в меню «Пуск» / Launchpad.'); });
+  function shortcutModal() {
+    const isFile = location.protocol === 'file:';
+    const here = location.href.split('#')[0].split('?')[0];
+    const standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+    const isMac = /Mac/i.test(navigator.platform || navigator.userAgent);
+    const urlFile = target => `[InternetShortcut]\r\nURL=${target}\r\nIconIndex=0\r\nIconFile=${ONLINE_URL}icon.ico\r\n`;
+    const webloc = target => `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>${target.replace(/&/g, '&amp;')}</string></dict></plist>\n`;
+    const after = h('div', { class: 'banner', style: { display: 'none' } });
+    const dl = (kind, target) => {
+      if (kind === 'win') download('БЗВП.url', urlFile(target), 'application/octet-stream');
+      else download('БЗВП.webloc', webloc(target), 'application/xml');
+      after.style.display = 'block';
+      after.innerHTML = kind === 'win'
+        ? '<b>Ярлик «БЗВП.url» збережено в папку «Завантаження».</b> Відкрийте «Завантаження» (Ctrl+J у Chrome → «Показати в папці»), клацніть файл правою кнопкою → «Вирізати» → на робочому столі правою кнопкою → «Вставити». Готово: подвійний клік відкриває «БЗВП».'
+        : '<b>Ярлик «БЗВП.webloc» збережено в папку «Завантаження».</b> Відкрийте Finder → «Завантаження» і перетягніть файл на робочий стіл. Подвійний клік відкриває «БЗВП».';
+    };
+    const body = h('div');
+    if (standalone) body.appendChild(h('div', { class: 'banner' }, '✓ «БЗВП» вже відкрито як встановлену програму — іконка є на робочому столі.'));
+    if (installEvt) {
+      body.appendChild(h('div', { class: 'card' }, h('h3', null, 'Спосіб 1 — встановити як програму (рекомендовано)'),
+        h('p', { class: 'small' }, 'Іконка «БЗВП» з’явиться на робочому столі та в меню «Пуск» (Windows) або в Launchpad (Mac). Відкривається в окремому вікні, працює без інтернету.'),
+        h('button', { class: 'btn pri', id: 'btnInstallApp', onclick: async () => { const e = installEvt; if (!e) return; e.prompt(); const r = await e.userChoice.catch(() => ({})); if (r && r.outcome === 'accepted') { installEvt = null; md.close(); toast('Встановлюю… Іконка з’явиться на робочому столі.'); } } }, '⬇ Встановити «БЗВП» на комп’ютер')));
+    } else if (!standalone) {
+      body.appendChild(h('div', { class: 'card' }, h('h3', null, 'Спосіб 1 — через Chrome (іконка, окреме вікно)'),
+        h('ol', { class: 'small' },
+          h('li', { html: 'У Chrome натисніть <b>⋮</b> (три крапки вгорі праворуч).' }),
+          h('li', { html: isFile ? 'Оберіть <b>«Трансляція, збереження та надсилання» → «Створити ярлик…»</b>.' : 'Оберіть <b>«Трансляція, збереження та надсилання» → «Установити сторінку як додаток…»</b> (або значок ⊕ у рядку адреси).' }),
+          h('li', { html: isFile ? 'Назва — <b>БЗВП</b>, поставте галочку <b>«Відкривати як вікно»</b> → <b>«Створити»</b>.' : 'Натисніть <b>«Установити»</b>.' }),
+          h('li', { html: 'Іконка «БЗВП» з’явиться на робочому столі (на Mac — у Launchpad і папці «Програми Chrome»).' }))));
+    }
+    body.appendChild(h('div', { class: 'card' }, h('h3', null, (installEvt || !standalone) ? 'Спосіб 2 — скачати файл-ярлик' : 'Скачати файл-ярлик'),
+      h('p', { class: 'small' }, isFile ? 'Ярлик відкриватиме саме цей файл додатку з вашого комп’ютера (працює без інтернету). Не переміщуйте файл БЗВП.html після створення ярлика.' : 'Ярлик відкриватиме «БЗВП» з інтернету; після першого відкриття працює й без інтернету.'),
+      h('div', { class: 'row' },
+        h('button', { class: isMac ? 'btn' : 'btn pri', id: 'btnShortWin', onclick: () => dl('win', here) }, '⬇ Ярлик для Windows'),
+        h('button', { class: isMac ? 'btn pri' : 'btn', id: 'btnShortMac', onclick: () => dl('mac', here) }, '⬇ Ярлик для Mac'),
+        isFile ? h('button', { class: 'btn ghost', id: 'btnShortOnline', onclick: () => dl(isMac ? 'mac' : 'win', ONLINE_URL) }, 'Ярлик на онлайн-версію') : null),
+      after));
+    body.appendChild(help('Чому браузер не кладе ярлик одразу на робочий стіл?', ['Браузер з міркувань безпеки зберігає файли лише в папку «Завантаження» — тому файл-ярлик треба один раз перетягнути на робочий стіл.', 'Спосіб 1 (встановлення як програму) кладе іконку на робочий стіл сам — це найзручніше.', 'Ваша база, редакції та налаштування зберігаються в Chrome на цьому комп’ютері — ярлик просто відкриває додаток.']));
+    const md = modal('Ярлик «БЗВП» на робочий стіл', body, [h('button', { class: 'btn', onclick: () => md.close() }, 'Закрити')]);
   }
 
   /* ================= НАВЧАННЯ ================= */
