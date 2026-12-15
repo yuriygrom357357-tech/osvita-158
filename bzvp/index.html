@@ -782,7 +782,7 @@ mark{background:#ffe08a}
 
   /* ---------- основна функція ---------- */
   function generate(base, ref, kind, S) {
-    S = Object.assign({ hourMin: 50, introMin: 5, conclMin: 5, unit: '', leader: '', approvePos: '', approveName: '', year: new Date().getFullYear() }, S || {});
+    S = Object.assign({ hourMin: 45, introMin: 5, conclMin: 5, unit: '', leader: '', approvePos: '', approveName: '', year: new Date().getFullYear() }, S || {});
     const prog = base.program; const R = BZ.getRef(prog, ref); if (!R) throw new Error('Заняття не знайдено в Програмі');
     const { c, s, t, l } = R;
     const isLecture = kind === 'lecture' || (kind === 'presentation' && l.kind === 'lecture');
@@ -1512,12 +1512,13 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     delEd(id) { return DB.tx('eds', 'readwrite', s => s.delete(id)); }
   };
 
-  const DEF_SET = { rank: '', name: '', position: '', approvePos: '', approveRank: '', approveName: '', unit: '', hourMin: 50, introMin: 5, conclMin: 5, geminiKey: '', geminiModel: 'auto', models: [], useGemini: false, showSrc: true, toured: false, groups: [], mySubjects: [] };
+  const DEF_SET = { rank: '', name: '', position: '', approvePos: '', approveRank: '', approveName: '', unit: '', hourMin: 45, setVer: 2, introMin: 5, conclMin: 5, geminiKey: '', geminiModel: 'auto', models: [], useGemini: false, showSrc: true, toured: false, groups: [], mySubjects: [] };
   let SET = Object.assign({}, DEF_SET);
-  try { Object.assign(SET, JSON.parse(localStorage.getItem('bzvp.settings') || '{}')); } catch (e) { }
+  let SAVED = {}; try { SAVED = JSON.parse(localStorage.getItem('bzvp.settings') || '{}') || {}; Object.assign(SET, SAVED); } catch (e) { }
+  if (!SAVED.setVer || SAVED.setVer < 2) { if (+SET.hourMin === 50) SET.hourMin = 45; SET.setVer = 2; try { localStorage.setItem('bzvp.settings', JSON.stringify(SET)); } catch (e) { } }
   function saveSet() { try { localStorage.setItem('bzvp.settings', JSON.stringify(SET)); } catch (e) { } }
   function genS() {
-    return { hourMin: +SET.hourMin || 50, introMin: +SET.introMin || 5, conclMin: +SET.conclMin || 5, unit: SET.unit, leader: [SET.rank, SET.name].filter(Boolean).join(' '), approvePos: SET.approvePos, approveName: [SET.approveRank, SET.approveName].filter(Boolean).join(' '), year: new Date().getFullYear() };
+    return { hourMin: +SET.hourMin || 45, introMin: +SET.introMin || 5, conclMin: +SET.conclMin || 5, unit: SET.unit, leader: [SET.rank, SET.name].filter(Boolean).join(' '), approvePos: SET.approvePos, approveName: [SET.approveRank, SET.approveName].filter(Boolean).join(' '), year: new Date().getFullYear() };
   }
 
   async function gemini(prompt) {
@@ -2328,7 +2329,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     m.appendChild(h('div', { class: 'card' }, h('h3', null, 'Затверджує'), h('div', { class: 'grid3' }, inp('approvePos', 'Посада', 'Начальник циклової комісії…'), inp('approveRank', 'Військове звання', 'майор'), inp('approveName', "Ім'я та ПРІЗВИЩЕ", '')),
       inp('unit', 'Військова частина (якщо відрізняється від бланка)', 'залиште порожнім, щоб лишити як у бланку'),
       help('Як це заповнюється?', ['Блок «ЗАТВЕРДЖУЮ» у бланку: посада — перший рядок, звання та ім’я — другий.', 'Якщо поле порожнє — у бланку лишаються рисочки, щоб вписати від руки.'])));
-    m.appendChild(h('div', { class: 'card' }, h('h3', null, 'Час'), h('div', { class: 'grid3' }, inp('hourMin', 'Навчальна година, хв', '50', 'number'), inp('introMin', 'Вступна частина, хв', '5', 'number'), inp('conclMin', 'Заключна частина, хв', '5', 'number')),
+    m.appendChild(h('div', { class: 'card' }, h('h3', null, 'Час'), h('div', { class: 'grid3' }, inp('hourMin', 'Навчальна година, хв', '45', 'number'), inp('introMin', 'Вступна частина, хв', '5', 'number'), inp('conclMin', 'Заключна частина, хв', '5', 'number')),
       help('Як рахується час?', ['Час заняття = кількість годин за Програмою × тривалість навчальної години.', 'Основна частина = загальний час − вступна − заключна; ділиться порівну між навчальними питаннями (можна змінити в редакторі).'])));
     // Gemini
     const key = h('input', { type: 'password', value: SET.geminiKey, placeholder: 'AIza…', 'data-set': 'geminiKey', autocomplete: 'off' });
