@@ -886,7 +886,7 @@ mark{background:#ffe08a}
       safety = sf || 'Перевірка зброї на розрядженість, доведення заходів безпеки (безпечний напрям, 5 правил поводження зі зброєю, команда «СТІЙ»).';
     }
     const model = {
-      v: 1, kind: kind === 'presentation' ? (isLecture ? 'lecture' : 'practice') : kind, ref: { ...ref }, created: new Date().toISOString(), mode: 'offline',
+      ref: { ...ref }, v: 1, kind: kind === 'presentation' ? (isLecture ? 'lecture' : 'practice') : kind, ref: { ...ref }, created: new Date().toISOString(), mode: 'offline',
       subject: s.name, course: c.name, topicN: t.n, topicName: t.name, lessonN: l.n, lessonName: l.name, hours: l.hours || 1,
       goal, time, place, method, questions, materials: mats, literature,
       narratives: (l.narratives || []).slice(0, 2),
@@ -981,6 +981,7 @@ ${kind === 'presentation' ? '- Для кожного навчального пи
       }));
       m.qa = j.questions.map(q => Array.isArray(q.qa) ? q.qa.filter(x => x && x.q) : []);
     }
+    if (j.changes) m.lastChanges = String(j.changes);
     m.mode = 'gemini';
     return m;
   }
@@ -996,6 +997,42 @@ ${kind === 'presentation' ? '- Для кожного навчального пи
     return txt;
   }
   BZ.callGemini = callGemini;
+  /* ---------- коригування за побажаннями ---------- */
+  function slim(model) {
+    return { kind: model.kind, subject: model.subject, topic: `Тема ${model.topicN}. ${model.topicName}`, lesson: `Заняття ${model.lessonN}. ${model.lessonName}`, goal: model.goal, time: model.time, place: model.place, method: model.method, materials: model.materials, literature: model.literature, selfStudy: model.selfStudy, safety: model.safety,
+      questions: model.questions.map((q, i) => ({ title: q.title, minutes: q.minutes, content: q.blocks.map(b => b.t === 'li' ? '- ' + b.text : b.t === 'h' ? b.text.replace(/:?$/, ':') : b.text), qa: (model.qa || [])[i] || [], slides: q.slides })) };
+  }
+  BZ.slimModel = slim;
+  function buildRevisePrompt(base, model, wish, opts) {
+    let ctx = '';
+    try { if (base && model.ref) ctx = contextFor(base, model.ref, (opts && opts.ctxChars) || 18000); } catch (e) { }
+    return `Ти — досвідчений методист навчального центру ЗСУ (158 НЦ). Нижче — готовий ${model.kind === 'practice' ? 'план-конспект практичного заняття' : 'план-конспект лекції'} (і зміст презентації) у форматі JSON та ПОБАЖАННЯ інструктора.
+Зміни ТІЛЬКИ те, про що просить інструктор; усе інше залиш без змін. Нові факти бери лише з витягів ДМ до СТІ нижче (або з того, що вже є в документі); нічого не вигадуй. Українська мова, військовий діловий стиль, «ті, хто навчається».
+Якщо просять про презентацію/слайди — заповни або зміни поле "slides" у відповідних питаннях (1–3 слайди на питання, 4–7 коротких пунктів).
+
+ПОБАЖАННЯ ІНСТРУКТОРА:
+${wish}
+
+ПОТОЧНИЙ ДОКУМЕНТ (JSON):
+${JSON.stringify(slim(model))}
+${ctx ? `\nВИТЯГИ З ДМ до СТІ:\n${ctx}\n` : ''}
+Відповідай ЛИШЕ валідним JSON без пояснень і без markdown, у тій самій схемі: {"changes":"1–3 речення: що змінено","goal":"...","place":"...","method":"...","materials":[...],"literature":[...],"questions":[{"title":"...","minutes":20,"content":["..."],"qa":[{"q":"...","a":"..."}],"slides":[{"title":"...","bullets":["..."]}]}],"selfStudy":"...","safety":"..."}`;
+  }
+  BZ.buildRevisePrompt = buildRevisePrompt;
+
+  async function listGeminiModels(key) {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+    return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && !/embedding|aqa|imagen|veo|tts|image|audio|live/i.test(m.name))
+      .map(m => ({ id: m.name.replace(/^models\//, ''), label: m.displayName || m.name }));
+  }
+  BZ.listGeminiModels = listGeminiModels;
+  BZ.pickModel = function (list) {
+    const ids = list.map(m => m.id);
+    return ids.find(i => /flash/i.test(i) && !/lite|preview|exp/i.test(i)) || ids.find(i => /flash/i.test(i)) || ids.find(i => !/preview|exp/i.test(i)) || ids[0];
+  };
+
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
@@ -1475,12 +1512,23 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     delEd(id) { return DB.tx('eds', 'readwrite', s => s.delete(id)); }
   };
 
-  const DEF_SET = { rank: '', name: '', position: '', approvePos: '', approveRank: '', approveName: '', unit: '', hourMin: 50, introMin: 5, conclMin: 5, geminiKey: '', geminiModel: 'gemini-2.5-flash', useGemini: false, showSrc: true, toured: false, groups: [], mySubjects: [] };
+  const DEF_SET = { rank: '', name: '', position: '', approvePos: '', approveRank: '', approveName: '', unit: '', hourMin: 50, introMin: 5, conclMin: 5, geminiKey: '', geminiModel: 'auto', models: [], useGemini: false, showSrc: true, toured: false, groups: [], mySubjects: [] };
   let SET = Object.assign({}, DEF_SET);
   try { Object.assign(SET, JSON.parse(localStorage.getItem('bzvp.settings') || '{}')); } catch (e) { }
   function saveSet() { try { localStorage.setItem('bzvp.settings', JSON.stringify(SET)); } catch (e) { } }
   function genS() {
     return { hourMin: +SET.hourMin || 50, introMin: +SET.introMin || 5, conclMin: +SET.conclMin || 5, unit: SET.unit, leader: [SET.rank, SET.name].filter(Boolean).join(' '), approvePos: SET.approvePos, approveName: [SET.approveRank, SET.approveName].filter(Boolean).join(' '), year: new Date().getFullYear() };
+  }
+
+  async function gemini(prompt) {
+    if (!SET.geminiKey) throw new Error('немає ключа Gemini');
+    const ensureModel = async () => { const list = await BZ.listGeminiModels(SET.geminiKey); SET.models = list; const pick = BZ.pickModel(list); if (!pick) throw new Error('для цього ключа немає доступних моделей'); SET.geminiModel = pick; saveSet(); return pick; };
+    if (!SET.geminiModel || SET.geminiModel === 'auto') await ensureModel();
+    try { return await BZ.callGemini(SET.geminiKey, SET.geminiModel, prompt); }
+    catch (e) {
+      if (/not found|not supported|is not available|404|unknown model|deprecated/i.test(e.message)) { await ensureModel(); return await BZ.callGemini(SET.geminiKey, SET.geminiModel, prompt); }
+      throw e;
+    }
   }
 
   /* ---------------- пакет бази ---------------- */
@@ -1649,7 +1697,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
       if (SET.useGemini && SET.geminiKey) {
         if (btn) btn.innerHTML = '<span class="spin"></span> Gemini готує текст (10–60 с)…';
         try {
-          const txt = await BZ.callGemini(SET.geminiKey, SET.geminiModel, ST.cur.prompt);
+          const txt = await gemini(ST.cur.prompt);
           ST.cur.model = BZ.mergeAI(model, BZ.parseAIJson(txt));
           toast('Готово: текст підготовлено з Gemini.');
         } catch (e) { toast('Gemini не відповів (' + e.message + '). Показую офлайн-версію — її можна покращити вручну або вставити відповідь Gemini на вкладці «Gemini».', true); }
@@ -1682,6 +1730,8 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     const body = h('div');
     card.appendChild(body);
     const tab = cur.tab || 'doc';
+    if (m.lastChanges) body.appendChild(h('div', { class: 'banner' }, h('b', null, 'Що змінено:'), ' ', m.lastChanges));
+    if (tab === 'doc' || tab === 'slides') body.appendChild(wishPanel(res));
     if (tab === 'doc') {
       const pv = h('div', { class: 'preview' + (SET.showSrc ? '' : ' hide-src'), html: BZ.toHtml(m, genS(), { sources: true }) });
       body.appendChild(h('div', { class: 'row', style: { marginBottom: '8px' } }, h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: SET.showSrc, onchange: e => { SET.showSrc = e.target.checked; saveSet(); pv.classList.toggle('hide-src', !SET.showSrc); } }), ' показувати сторінки ДМ біля тексту (у Word і друк не потрапляють)'), h('span', { class: 'grow' }), h('button', { class: 'btn sm', onclick: () => { cur.tab = 'edit'; renderResult(res); } }, '✎ Редагувати')));
@@ -1691,6 +1741,23 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     else if (tab === 'slides') body.appendChild(slidesView());
     else body.appendChild(aiView(res));
     res.appendChild(card);
+  }
+  function wishPanel(res) {
+    const ta = h('textarea', { rows: 2, id: 'wishText', placeholder: 'Опишіть, що змінити. Наприклад: «скороти питання 1», «додай слайд про визначення сторін горизонту за Сонцем і годинником», «простішою мовою», «більше практичних дій».' });
+    const st = h('span', { class: 'small muted' });
+    const wrap = h('div', { class: 'card', style: { background: '#fbf8f0', boxShadow: 'none', padding: '12px 14px' } },
+      h('label', { class: 'l', for: 'wishText' }, '✎ Побажання до результату (виправлення через Gemini)'), ta,
+      h('div', { class: 'row', style: { marginTop: '8px' } },
+        h('button', { class: 'btn pri', id: 'btnWish', onclick: async e => {
+          const wish = ta.value.trim(); if (!wish) { toast('Спочатку напишіть побажання.', true); ta.focus(); return; }
+          if (!SET.geminiKey) { toast('Немає ключа Gemini. Скористайтесь кнопкою «Копіювати для бота Gemini» або додайте ключ у «Налаштуваннях».', true); return; }
+          const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="spin"></span> Gemini переробляє…'; st.textContent = '';
+          try { const txt = await gemini(BZ.buildRevisePrompt(ST.base, ST.cur.model, wish)); ST.cur.model = BZ.mergeAI(ST.cur.model, BZ.parseAIJson(txt)); ST.cur.dirty = true; toast('Готово: зміни внесено. Перевірте і збережіть редакцію.'); renderResult(res); }
+          catch (er) { toast('Помилка Gemini: ' + er.message, true); b.disabled = false; b.textContent = 'Переробити з Gemini'; }
+        } }, 'Переробити з Gemini'),
+        h('button', { class: 'btn', id: 'btnWishCopy', onclick: () => { const wish = ta.value.trim() || '(напишіть тут, що змінити)'; navigator.clipboard.writeText(BZ.buildRevisePrompt(null, ST.cur.model, wish)).then(() => toast('Скопійовано. Вставте в чат з навичкою «БЗВП» у Gemini, а готовий JSON — у вкладку «Gemini» → «Застосувати відповідь».')); } }, '⧉ Копіювати для бота Gemini'), st),
+      help('Як виправити результат за побажаннями?', ['Напишіть звичайними словами, що змінити: скоротити, додати слайд, замінити питання, спростити мову, додати практичні дії тощо.', '<b>З ключем Gemini</b>: натисніть «Переробити з Gemini» — через 10–60 с документ і слайди оновляться. Змінюється лише те, що ви попросили; нові факти беруться з ДМ до СТІ.', '<b>Без ключа</b>: «Копіювати для бота Gemini» → вставте в чат з навичкою «БЗВП» у gemini.google.com → скопіюйте JSON із відповіді → вкладка «Gemini» → поле «Відповідь Gemini» → «Застосувати відповідь».', 'Можна повторювати скільки завгодно разів. Коли результат подобається — «★ Зберегти редакцію», потім Word / PowerPoint у шаблонах 158 НЦ.']));
+    return wrap;
   }
   function moreMenu() {
     const mm = h('div', { class: 'menu' });
@@ -1789,7 +1856,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
       h('button', { class: 'btn pri', id: 'btnAiSend', onclick: async e => {
         if (!SET.geminiKey) { toast('Немає ключа Gemini. Додайте його в «Налаштуваннях» або скористайтесь копіюванням промпта.', true); return; }
         const b = e.currentTarget; b.disabled = true; st.textContent = 'Gemini готує текст…';
-        try { const txt = await BZ.callGemini(SET.geminiKey, SET.geminiModel, ta.value); ST.cur.model = BZ.mergeAI(ST.cur.model, BZ.parseAIJson(txt)); ST.cur.tab = 'doc'; toast('Готово: текст оновлено з Gemini.'); renderResult(res); }
+        try { const txt = await gemini(ta.value); ST.cur.model = BZ.mergeAI(ST.cur.model, BZ.parseAIJson(txt)); ST.cur.tab = 'doc'; toast('Готово: текст оновлено з Gemini.'); renderResult(res); }
         catch (er) { st.textContent = ''; toast('Помилка Gemini: ' + er.message, true); } finally { b.disabled = false; }
       } }, 'Надіслати в Gemini і забрати результат'),
       h('button', { class: 'btn', onclick: () => navigator.clipboard.writeText(ta.value).then(() => toast('Промпт скопійовано. Вставте його в gemini.google.com')) }, '⧉ Копіювати промпт'),
@@ -2266,14 +2333,15 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     // Gemini
     const key = h('input', { type: 'password', value: SET.geminiKey, placeholder: 'AIza…', 'data-set': 'geminiKey', autocomplete: 'off' });
     key.addEventListener('change', () => { SET.geminiKey = key.value.trim(); if (SET.geminiKey) SET.useGemini = true; saveSet(); refreshChips(); toast('Ключ збережено.'); });
-    const model = h('select', { 'data-set': 'geminiModel' }, ...[['gemini-2.5-flash', 'Gemini 2.5 Flash — швидко, безкоштовно (рекомендовано)'], ['gemini-2.5-pro', 'Gemini 2.5 Pro — найякісніше, повільніше'], ['gemini-2.0-flash', 'Gemini 2.0 Flash']].map(([v, t]) => h('option', { value: v, selected: SET.geminiModel === v }, t)));
+    const mlist = (SET.models && SET.models.length) ? SET.models : [];
+    const model = h('select', { 'data-set': 'geminiModel' }, h('option', { value: 'auto', selected: !SET.geminiModel || SET.geminiModel === 'auto' }, 'Автоматично (найкраща безкоштовна модель)'), ...mlist.map(m => h('option', { value: m.id, selected: SET.geminiModel === m.id }, `${m.label} (${m.id})`)), (SET.geminiModel && SET.geminiModel !== 'auto' && !mlist.some(m => m.id === SET.geminiModel)) ? h('option', { value: SET.geminiModel, selected: true }, SET.geminiModel) : null);
     model.addEventListener('change', () => { SET.geminiModel = model.value; saveSet(); });
     const res = h('span', { class: 'small' });
     m.appendChild(h('div', { class: 'card' }, h('h3', null, 'Gemini (за бажанням)'),
       h('p', { class: 'small' }, 'Без Gemini додаток працює офлайн (~80 % якості: текст збирається з ДМ). З Gemini — текст пишеться «людською» мовою на основі ДМ (~100 %). Потрібен інтернет.'),
-      h('div', { class: 'grid2' }, h('div', { class: 'col' }, h('label', { class: 'l' }, 'Ключ API Gemini'), key), h('div', { class: 'col' }, h('label', { class: 'l' }, 'Модель'), model)),
+      h('div', { class: 'grid2' }, h('div', { class: 'col' }, h('label', { class: 'l' }, 'Ключ API Gemini'), key), h('div', { class: 'col' }, h('label', { class: 'l' }, 'Модель'), model, h('span', { class: 'small muted' }, 'Список моделей підтягується з Google після «Перевірити ключ». Google іноді перейменовує моделі — додаток сам перейде на доступну.'))),
       h('div', { class: 'row', style: { marginTop: '8px' } }, h('label', { class: 'small' }, (() => { const c = h('input', { type: 'checkbox', checked: SET.useGemini }); c.addEventListener('change', () => { SET.useGemini = c.checked; saveSet(); refreshChips(); }); return c; })(), ' Використовувати Gemini під час створення'),
-        h('button', { class: 'btn sm', id: 'btnTestKey', onclick: async () => { if (!SET.geminiKey) { res.textContent = 'Спочатку вставте ключ.'; return; } res.textContent = 'Перевіряю…'; try { const t = await BZ.callGemini(SET.geminiKey, SET.geminiModel, 'Відповідай JSON: {"ok":true}'); res.textContent = /ok/.test(t) ? '✓ Ключ працює' : '✓ Відповідь отримано'; } catch (e) { res.textContent = '✕ ' + e.message; } } }, 'Перевірити ключ'), res),
+        h('button', { class: 'btn sm', id: 'btnTestKey', onclick: async () => { if (!SET.geminiKey) { res.textContent = 'Спочатку вставте ключ.'; return; } res.textContent = 'Перевіряю…'; try { const list = await BZ.listGeminiModels(SET.geminiKey); SET.models = list; if (!SET.geminiModel || SET.geminiModel === 'auto' || !list.some(x => x.id === SET.geminiModel)) SET.geminiModel = BZ.pickModel(list); saveSet(); await gemini('Відповідай JSON: {"ok":true}'); const okMsg = `✓ Ключ працює · модель: ${SET.geminiModel} (доступно моделей: ${list.length})`; render(); toast(okMsg); const r2 = document.querySelector('#btnTestKey + span'); if (r2) r2.textContent = okMsg; } catch (e) { res.textContent = '✕ ' + e.message; } } }, 'Перевірити ключ'), res),
       help('Як отримати ключ Gemini (безкоштовно, 2 хвилини)', ['Відкрийте <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> і увійдіть у свій Google-акаунт.', 'Натисніть <b>«Create API key»</b> (Створити ключ). Якщо попросить — оберіть будь-який проєкт або створіть новий.', 'Скопіюйте ключ (починається з <b>AIza…</b>).', 'Вставте його в поле «Ключ API Gemini» вище і натисніть «Перевірити ключ».', 'Готово: у «Створити заняття» оберіть режим «Gemini (онлайн)».'], 'Ключ зберігається лише в цьому браузері й надсилається тільки до Google. Не передавайте ключ іншим.')));
     m.appendChild(h('div', { class: 'card' }, h('h3', null, 'Інше'), h('div', { class: 'row' },
       h('button', { class: 'btn', onclick: () => { SET.toured = false; saveSet(); tour(); } }, 'Показати навчання ще раз'),
