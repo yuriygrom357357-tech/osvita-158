@@ -811,7 +811,8 @@ mark{background:#ffe08a}
 
     // 2) зміст по кожному питанню
     const used = new Set();
-    const totalMin = Math.round((Number(l.hours) || 1) * S.hourMin);
+    const progHours = Number(l.hours) || 1;
+    const totalMin = Math.round(S.hourMin); // одне заняття = 45 хв (5 + 35 + 5)
     const mainMin = Math.max(10, totalMin - S.introMin - S.conclMin);
     const per = Math.floor(mainMin / qTitles.length / 5) * 5 || Math.floor(mainMin / qTitles.length);
     const methodLines = [...(l.methodics || []), ...(l.topicMethodics || [])];
@@ -848,7 +849,7 @@ mark{background:#ffe08a}
     const methM = methodLines.join(' ').match(/методом\s+([^.;]{5,90})/i);
     const condM = conds.filter(x => /теорет|практич|показ|групов|лекці|розповід|тренуван|демонстр/i.test(x)).join(', ');
      const method = upperFirst((isLecture ? 'лекція' : 'практичне заняття') + (methM ? ` (методом ${methM[1].replace(/\s+$/, '')})` : condM ? ` (${condM})` : isLecture ? ' (розповідь, пояснення з використанням мультимедійної презентації)' : ' (показ, пояснення, тренування)'));
-    const time = `${hoursWord(l.hours || 1)} (${totalMin} хв)`;
+    const time = `${totalMin} хв` + (progHours > 1 ? ` (за Програмою ${hoursWord(progHours)} — ${progHours} заняття по ${totalMin} хв)` : '');
 
     // 5) матеріальне забезпечення, література
     const hitText = questions.map(q => q.blocks.map(b => b.text).join(' ')).join(' ') + ' ' + methodLines.join(' ') + ' ' + conds.join(' ');
@@ -930,7 +931,7 @@ mark{background:#ffe08a}
 Предмет: ${s.name}
 Тема ${t.n}. ${t.name}
 Заняття ${l.n}. ${l.name}
-Час: ${hoursWord(l.hours || 1)} (${model.totalMin} хв; вступна частина ${model.intro} хв, заключна ${model.concl} хв)
+Час: одне заняття ${model.totalMin} хв (вступна частина ${model.intro} хв, основна ${model.mainMin} хв, заключна ${model.concl} хв)
 Умови: ${(l.conditions || []).join('; ')}
 Головні наративи: ${(l.narratives || []).join(' ')}
 Мета (з програми, якщо є): ${l.goal || '—'}
@@ -1799,7 +1800,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     const nar = h('textarea', { rows: 2 }); nar.value = (m.narratives || []).join('\n'); nar.addEventListener('input', () => { m.narratives = nar.value.split('\n').filter(Boolean); upd(); });
     wrap.appendChild(h('div', { class: 'col' }, h('label', { class: 'l' }, 'Головний наратив (мотивація)'), nar));
     const timeRow = h('div', { class: 'row', style: { margin: '12px 0' } });
-    const recalc = () => { const sum = m.questions.reduce((a, q) => a + (+q.minutes || 0), 0); m.mainMin = sum; timeRow.innerHTML = ''; timeRow.appendChild(h('span', { class: 'small' }, `Вступна ${m.intro} хв · Основна ${sum} хв · Заключна ${m.concl} хв · Разом ${m.intro + sum + m.concl} хв (за Програмою ${m.totalMin} хв)`)); if (m.intro + sum + m.concl !== m.totalMin) timeRow.appendChild(h('span', { class: 'badge g' }, 'час не збігається з Програмою')); };
+    const recalc = () => { const sum = m.questions.reduce((a, q) => a + (+q.minutes || 0), 0); m.mainMin = sum; timeRow.innerHTML = ''; timeRow.appendChild(h('span', { class: 'small' }, `Вступна ${m.intro} хв · Основна ${sum} хв · Заключна ${m.concl} хв · Разом ${m.intro + sum + m.concl} хв (заняття ${m.totalMin} хв)`)); if (m.intro + sum + m.concl !== m.totalMin) timeRow.appendChild(h('span', { class: 'badge g' }, 'час не збігається з 45 хв')); };
     wrap.appendChild(h('h3', { style: { margin: '18px 0 6px', color: 'var(--maroon)' } }, 'Навчальні питання та короткий зміст'));
     wrap.appendChild(timeRow);
     const qbox = h('div');
@@ -2330,7 +2331,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     m.appendChild(h('div', { class: 'card' }, h('h3', null, 'Затверджує'), h('div', { class: 'grid3' }, inp('approvePos', 'Посада', 'Начальник циклової комісії…'), inp('approveRank', 'Військове звання', 'майор'), inp('approveName', "Ім'я та ПРІЗВИЩЕ", '')),
       inp('unit', 'Військова частина (якщо відрізняється від бланка)', 'залиште порожнім, щоб лишити як у бланку'),
       help('Як це заповнюється?', ['Блок «ЗАТВЕРДЖУЮ» у бланку: посада — перший рядок, звання та ім’я — другий.', 'Якщо поле порожнє — у бланку лишаються рисочки, щоб вписати від руки.'])));
-    m.appendChild(h('div', { class: 'card' }, h('h3', null, 'Час'), h('div', { class: 'grid3' }, inp('hourMin', 'Навчальна година, хв', '45', 'number'), inp('introMin', 'Вступна частина, хв', '5', 'number'), inp('conclMin', 'Заключна частина, хв', '5', 'number')),
+    m.appendChild(h('div', { class: 'card' }, h('h3', null, 'Час'), h('div', { class: 'grid3' }, inp('hourMin', 'Тривалість заняття, хв (5 + 35 + 5)', '45', 'number'), inp('introMin', 'Вступна частина, хв', '5', 'number'), inp('conclMin', 'Заключна частина, хв', '5', 'number')),
       help('Як рахується час?', ['Час заняття = кількість годин за Програмою × тривалість навчальної години.', 'Основна частина = загальний час − вступна − заключна; ділиться порівну між навчальними питаннями (можна змінити в редакторі).'])));
     // Gemini
     const key = h('input', { type: 'password', value: SET.geminiKey, placeholder: 'AIza…', 'data-set': 'geminiKey', autocomplete: 'off' });
