@@ -145,6 +145,8 @@ mark{background:#ffe08a}
   #printArea table.plan{font-size:9px}
 }
 @media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:56px auto 1fr}nav.side{flex-direction:row;overflow:auto}nav.side .foot{display:none}.picker,.kinds,.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}main{padding:14px}}
+
+.slides.big{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}.slides.big .slide{font-size:13.5px;padding:14px 18px}.slides.big .slide .st{font-size:15px}
 </style></head><body><script src="jszip.min.js"></script><script src="pdf.min.js"></script><script>/* БЗВП — розбір джерел: Програма (docx), Типовий алгоритм (xlsx), ДМ/СТІ (pdf).
    Працює і в браузері, і в node (для попередньої збірки бази).
    Залежності передаються через BZ.env: { JSZip, DOMParser, pdfjsLib } */
@@ -1739,7 +1741,11 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
       const pv = h('div', { class: 'preview' + (SET.showSrc ? '' : ' hide-src'), html: BZ.toHtml(m, genS(), { sources: true }) });
       body.appendChild(h('div', { class: 'row', style: { marginBottom: '8px' } }, h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: SET.showSrc, onchange: e => { SET.showSrc = e.target.checked; saveSet(); pv.classList.toggle('hide-src', !SET.showSrc); } }), ' показувати сторінки ДМ біля тексту (у Word і друк не потрапляють)'), h('span', { class: 'grow' }), h('button', { class: 'btn sm', onclick: () => { cur.tab = 'edit'; renderResult(res); } }, '✎ Редагувати')));
       body.appendChild(pv);
-      body.appendChild(help('Що далі?', ['Перегляньте документ. Щоб щось змінити — вкладка <b>«Редагувати»</b>.', '<b>«★ Зберегти редакцію»</b> — зберігає вашу версію (наступного разу відкриється саме вона, у розділі «Мої редакції»).', '<b>«Word»</b> — заповнений бланк 158 НЦ у форматі .docx. <b>«Друк / PDF»</b> — друк або «Зберегти як PDF» у вікні друку. <b>«PowerPoint»</b> — презентація у шаблоні 158 НЦ.', '<b>«Ще формати»</b> — HTML, текст, Markdown, файл редакції.']));
+      if (cur.kind === 'all') {
+        body.appendChild(h('h3', { id: 'presAfterDoc', style: { margin: '22px 0 6px' } }, '🖥 Презентація до цього заняття'));
+        body.appendChild(slidesView(true));
+      }
+      body.appendChild(help('Що далі?', ['Перегляньте документ. Щоб щось змінити — вкладка <b>«Редагувати»</b>.', '<b>«★ Зберегти редакцію»</b> — зберігає вашу версію (наступного разу відкриється саме вона, у розділі «Мої редакції»).', 'Якщо обрано «конспект + презентація», під конспектом одразу показано і слайди презентації — гортайте нижче. Ті самі слайди є на вкладці <b>«Слайди»</b>.', '<b>«Word»</b> — заповнений бланк 158 НЦ у форматі .docx. <b>«Друк / PDF»</b> — друк або «Зберегти як PDF» у вікні друку. <b>«PowerPoint»</b> — презентація у шаблоні 158 НЦ.', '<b>«Ще формати»</b> — HTML, текст, Markdown, файл редакції.']));
     } else if (tab === 'edit') body.appendChild(editorView(res));
     else if (tab === 'slides') body.appendChild(slidesView());
     else body.appendChild(aiView(res));
@@ -1828,7 +1834,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     return wrap;
   }
 
-  function slidesView() {
+  function slidesView(big) {
     const m = ST.cur.model; const wrap = h('div');
     wrap.appendChild(h('p', { class: 'small muted' }, 'Схема слайдів (спрощений перегляд). Справжня презентація створюється у шаблоні 158 НЦ кнопкою «⬇ PowerPoint» — з гербом, смугами та піктограмами.'));
     const sl = [];
@@ -1843,7 +1849,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     });
     sl.push({ t: 'ПІДВЕДЕННЯ ПІДСУМКІВ', b: m.questions.map((q, i) => `${i + 1}. ${q.title}`) });
     sl.push({ t: 'КІНЦЕВІ ІНСТРУКЦІЇ', b: ['Завдання на самостійну підготовку: ' + m.selfStudy, 'Наступне заняття: ' + (m.next || '—')] });
-    wrap.appendChild(h('div', { class: 'slides' }, ...sl.map((s, i) => h('div', { class: 'slide' }, h('div', { class: 'st' }, `${i + 1}. ${s.t}`), h('ul', null, ...s.b.map(x => h('li', null, x)))))));
+    wrap.appendChild(h('div', { class: 'slides' + (big ? ' big' : '') }, ...sl.map((s, i) => h('div', { class: 'slide' }, h('div', { class: 'st' }, `${i + 1}. ${s.t}`), h('ul', null, ...s.b.map(x => h('li', null, x)))))));
     return wrap;
   }
 
