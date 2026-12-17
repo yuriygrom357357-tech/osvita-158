@@ -138,10 +138,14 @@ footer a{font-size:15px}
 const vids=[...document.querySelectorAll('video')];
 vids.forEach(v=>v.addEventListener('play',()=>vids.forEach(o=>{if(o!==v)o.pause()})));
 const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)};
+const copy=async u=>{try{await navigator.clipboard.writeText(u);return true}catch(e){const a=document.createElement('textarea');a.value=u;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}};
+const mobile=matchMedia('(pointer:coarse)').matches;
 document.querySelectorAll('.share').forEach(b=>b.addEventListener('click',async()=>{
   const url=location.href.split('#')[0]+'#v-'+b.dataset.id, title=b.closest('.vcard').querySelector('h3').textContent;
-  if(navigator.share){try{await navigator.share({title,url});return}catch(e){if(e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(url);toast('Посилання скопійовано')}catch(e){prompt('Скопіюйте посилання:',url)}
+  if(mobile&&navigator.share){try{await navigator.share({title,url});return}catch(e){if(e.name==='AbortError')return}}
+  if(await copy(url))toast('Посилання скопійовано — вставте його в месенджер');else prompt('Скопіюйте посилання:',url);
 }));
+const mark=()=>{const h=location.hash.slice(1);if(!h.startsWith('v-'))return;const c=document.getElementById(h);if(!c)return;document.querySelectorAll('.vcard.hl').forEach(x=>x.classList.remove('hl'));c.classList.add('hl');c.scrollIntoView({block:'center'})};
+addEventListener('hashchange',mark);addEventListener('load',mark);
 </script>
 </body></html>
