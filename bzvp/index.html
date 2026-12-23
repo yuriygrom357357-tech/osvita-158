@@ -147,7 +147,7 @@ mark{background:#ffe08a}
 @media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:56px auto 1fr}nav.side{flex-direction:row;overflow:auto}nav.side .foot{display:none}.picker,.kinds,.grid3{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}main{padding:14px}}
 
 .slides.big{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:16px}.slides.big .slide{font-size:13.5px;padding:14px 18px}.slides.big .slide .st{font-size:15px}
-</style></head><body><script src="jszip.min.js"></script><script src="pdf.min.js"></script><script>/* БЗВП — розбір джерел: Програма (docx), Типовий алгоритм (xlsx), ДМ/СТІ (pdf).
+</style></head><body><script src="jszip.min.js"></script><script src="pdf.min.js"></script><script>window.BZ_BASE_REV="2026-12-23 V-6 ЗМ №1-2";</script><script>/* БЗВП — розбір джерел: Програма (docx), Типовий алгоритм (xlsx), ДМ/СТІ (pdf).
    Працює і в браузері, і в node (для попередньої збірки бази).
    Залежності передаються через BZ.env: { JSZip, DOMParser, pdfjsLib } */
 (function (root) {
@@ -349,7 +349,7 @@ mark{background:#ffe08a}
   BZ.parseProgram = parseProgram;
 
   /* ---------- Типовий алгоритм (xlsx) ---------- */
-  const ALG_CODES = { 'НПП': 'Національно-патріотична підготовка', 'ЗахБ': 'Заходи безпеки', 'Право': 'Правова підготовка', 'МГП': 'Міжнародне гуманітарне право', 'Кібер': 'Основи кібербезпеки', 'Зв та К': 'Зв’язок та комунікація', 'РХБЗ': 'Підготовка з РХБЗ', 'ВТоп': 'Військова топографія', 'Інж': 'Інженерна підготовка (мінна безпека)', 'ПсихП': 'Психологічна підготовка', 'ТакДД': 'Тактична догоспітальна допомога', 'СпецП': 'Спеціальна підготовка', 'Вижив': 'Виживання', 'ТП': 'Тактична підготовка', 'ВП': 'Вогнева підготовка', 'Розв': 'Розвідувальна підготовка', 'КТЗ': 'Комплексне тактичне заняття' };
+  const ALG_CODES = { 'НПП': 'Національно-патріотична підготовка', 'ЗахБ': 'Заходи безпеки', 'Право': 'Правова підготовка', 'МГП': 'Міжнародне гуманітарне право', 'Кібер': 'Основи кібербезпеки', 'Зв та К': 'Зв’язок та комунікація', 'РХБЗ': 'Підготовка з РХБЗ', 'ВТоп': 'Військова топографія', 'Інж': 'Інженерна підготовка (мінна безпека)', 'ПсихП': 'Психологічна підготовка', 'ТакДД': 'Тактична догоспітальна допомога', 'СпецП': 'Спеціальна підготовка', 'Вижив': 'Виживання', 'ТП': 'Тактична підготовка', 'ВП': 'Вогнева підготовка', 'Розв': 'Розвідувальна підготовка', 'КТЗ': 'Комплексне тактичне заняття', 'Стат': 'Статути збройних сил України' };
   BZ.ALG_CODES = ALG_CODES;
   function colNum(s) { let n = 0; for (const ch of s) n = n * 26 + ch.charCodeAt(0) - 64; return n; }
   async function parseAlgorithm(buf, name) {
@@ -408,7 +408,7 @@ mark{background:#ffe08a}
     if (/^Марш/.test(t)) return [{ special: 'Марш-кидок' }];
     if (/КТЗ/.test(t)) return [{ code: 'КТЗ', topic: 1, lesson: 1 }];
     const items = [];
-    const re = /(НПП|ЗахБ|Право|МГП|Кібер|Зв та К|РХБЗ|ВТоп|Інж|ПсихП|ТакДД|СпецП|Вижив|ТП|ВП|Розв)\s*(\d+)\/(\d+)((?:\s*;\s*\d+\/\d+)*)\s*(ПВМГ-\d+|ПВ-\d+|КС [\d.]+)?/g;
+    const re = /(НПП|ЗахБ|Право|МГП|Кібер|Зв та К|РХБЗ|ВТоп|Інж|ПсихП|ТакДД|СпецП|Вижив|ТП|ВП|Розв|Стат)\s*(\d+)\/(\d+)((?:\s*;\s*\d+\/\d+)*)\s*(ПВМГ-\d+|ПВ-\d+|КС [\d.]+)?/g;
     let m;
     while ((m = re.exec(t))) {
       items.push({ code: m[1], topic: +m[2], lesson: +m[3], extra: m[5] || '' });
@@ -419,10 +419,10 @@ mark{background:#ffe08a}
     if (!items.length) items.push({ special: t });
     return items;
   }
-  BZ.parseAlgorithm = parseAlgorithm;
+  BZ.parseAlgorithm = parseAlgorithm; BZ.parseAlgCell = parseAlgCell;
 
   /* ---------- ДМ / СТІ (pdf) ---------- */
-  const SUBJ_BY_CODE = { '01': 'Національно-патріотична підготовка', '02': 'Міжнародне гуманітарне право', '03': 'Правова підготовка', '05': 'Заходи безпеки', '06': 'Тактична підготовка', '08': 'Розвідувальна підготовка', '09': 'Вогнева підготовка', '14': 'Зв’язок та комунікація', '15': 'Підготовка з РХБЗ', '16': 'Інженерна підготовка (мінна безпека)', '17': 'Статути ЗС України', '20': 'Військова топографія', '21': 'Тактична догоспітальна допомога', '22': 'Психологічна підготовка', '26': 'Спеціальна підготовка', '53': 'Виживання', '97': 'Основи кібербезпеки', '100': 'Комплексне тактичне заняття' };
+  const SUBJ_BY_CODE = { '01': 'Національно-патріотична підготовка', '02': 'Міжнародне гуманітарне право', '03': 'Правова підготовка', '05': 'Заходи безпеки', '06': 'Тактична підготовка', '08': 'Розвідувальна підготовка', '09': 'Вогнева підготовка', '14': 'Зв’язок та комунікація', '15': 'Підготовка з РХБЗ', '16': 'Інженерна підготовка (мінна безпека)', '17': 'Статути збройних сил України', '20': 'Військова топографія', '21': 'Тактична догоспітальна допомога', '22': 'Психологічна підготовка', '26': 'Спеціальна підготовка', '53': 'Виживання', '97': 'Основи кібербезпеки', '100': 'Комплексне тактичне заняття' };
   BZ.SUBJ_BY_CODE = SUBJ_BY_CODE;
 
   async function pdfPages(buf, onPage) {
@@ -489,6 +489,10 @@ mark{background:#ffe08a}
     const isIntro = /ОзК/.test(base) || /ОЗНАЙОМЧИЙ КУРС/.test(flatHead);
     if (isInd && !isUnit) level = 'individual'; else if (isUnit && !isInd) level = 'unit';
     if (isIntro && !isInd && !isUnit) level = 'intro';
+    { // позначки у назві файлу мають пріоритет над текстом документа
+      const fi = /КІП/i.test(base), fu = /КВДуСП/i.test(base), fo = /ОзК/.test(base);
+      if (fi || fu || fo) level = (fi && fu) || (fo && (fi || fu)) ? 'all' : fi ? 'individual' : fu ? 'unit' : 'intro';
+    }
     const subject = code && SUBJ_BY_CODE[code] ? SUBJ_BY_CODE[code] : '';
     const title = subject ? `${kind === 'СТІ' ? 'СТІ' : 'ДМ до СТІ'} 000Г(Б).${code}Л «${subject}»` : base.replace(/\.pdf$/i, '');
     return { kind, code, level, title, subject };
@@ -503,12 +507,13 @@ mark{background:#ffe08a}
       const paras = toParagraphs(normPage(pg));
       for (const p of paras) {
         const m = p.match(HEAD);
-        const isLesson = /^Заняття\s+\d+(\.\d+)?\.\s/.test(p) && p.length < 400;
+        const isLesson = (/^Заняття\s+\d+(\.\d+)?\.\s/.test(p) || /^\d+\.\d+\.\s+(Навчання|Ознайомлення|Вивчення|Тренування)\s/.test(p)) && p.length < 400;
         if ((m && p.length < 170) || isLesson) {
           pushCur(); cur = { p: pi + 1, h: p.slice(0, 220), t: '' }; meta = false; continue;
         }
         if (!cur) cur = { p: pi + 1, h: '', t: '' };
         if (/^(Умови|Головні наративи|Методичні рекомендації|Навчальні місця|Мета|Завдання)\s*:/.test(p)) meta = true;
+        if (meta && cur.meta && cur.meta.length > 2500) meta = false; // службовий блок не може поглинути весь документ
         if (meta) { cur.meta = (cur.meta ? cur.meta + '\n' : '') + p; continue; }
         if (cur.t.length > 2600) { pushCur(); cur = { p: pi + 1, h: cur.h.replace(/ \(прод\.\)$/, '') + ' (прод.)', t: '' }; }
         cur.t += (cur.t ? '\n' : '') + p;
@@ -1945,7 +1950,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
 
   /* ================= ПЛАНИ ================= */
   const COLORS = ['#7a1f2b', '#24477a', '#2f6b3a', '#9a6a12', '#5a3d7a', '#1f6f73', '#8a4b2a', '#4a5a1f', '#a33b6b', '#3b5f8a', '#6b6b1f', '#2a2a6b', '#7a5a2a', '#1f5a3d', '#8a2a2a', '#4b3b2a', '#2a6b6b'];
-  function algFind(code, dayCourse, topic, lesson) {
+  function algFind(code, dayCourse, topic, lesson, occ) {
     const prog = ST.base.program;
     const subjName = BZ.ALG_CODES[code]; if (!subjName) return null;
     let ci = prog.courses.findIndex(c => /Ознайом/i.test(dayCourse) ? /Ознайом/i.test(c.name) : /індивідуальн/i.test(dayCourse) ? /індивідуальн/i.test(c.name) : /склад|підрозд/i.test(dayCourse) ? /склад|підрозд/i.test(c.name) : /Підсумк|КТЗ|Комплекс/i.test(dayCourse) ? /Комплекс/i.test(c.name) : false);
@@ -1955,7 +1960,9 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
       if (si < 0) continue;
       const s = prog.courses[c].subjects[si];
       const ti = s.topics.findIndex(t => t.n === topic); if (ti < 0) continue;
-      let li = s.topics[ti].lessons.findIndex(l => l.n === lesson); if (li < 0) li = 0;
+      const ls = s.topics[ti].lessons; let li = -1;
+      if (occ) { let seen = -1; for (let q = 0; q < ls.length; q++) { if (q > 0 && ls[q].n <= ls[q - 1].n) seen++; if (seen + 1 === occ && ls[q].n === lesson) { li = q; break; } } }
+      if (li < 0) li = ls.findIndex(l => l.n === lesson); if (li < 0) li = 0;
       return { ci: c, si, ti, li };
     }
     return null;
@@ -1968,10 +1975,10 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
       const row = { date, groups: [] };
       for (const g of groups) {
         if (!g.start) continue;
-        const day = Math.round((date - new Date(g.start + 'T00:00:00')) / 864e5) + 1;
+        const day = Math.round((date - new Date(g.start + 'T00:00:00')) / 864e5) + (alg.start === 0 ? 0 : 1);
         const ad = alg.days.find(x => x.day === day);
         if (!ad) { row.groups.push({ g, day: null }); continue; }
-        const slots = ad.slots.map(s => ({ hour: s.hour, text: s.text, items: s.items.map(it => it.code ? Object.assign({}, it, { ref: algFind(it.code, ad.course, it.topic, it.lesson) }) : it) }));
+        const slots = ad.slots.map(s => ({ hour: s.hour, text: s.text, items: s.items.map(it => it.code ? Object.assign({}, it, { ref: algFind(it.code, ad.course, it.topic, it.lesson, it.occ) }) : it) }));
         row.groups.push({ g, day, course: ad.course, slots });
       }
       out.push(row);
@@ -1981,7 +1988,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
   function viewPlans(m) {
     m.appendChild(h('h1', { class: 'pg' }, 'Плани на тиждень і місяць'));
     m.appendChild(h('p', { class: 'sub' }, 'Розклад занять за «Типовим алгоритмом БЗВП» (51 день) для ваших навчальних груп. Клацніть заняття — відкриється конструктор з ним.'));
-    if (!ST.base.algorithm) { m.appendChild(h('div', { class: 'card' }, 'Немає «Типового алгоритму БЗВП». Додайте архів Програми (там є файл Дод. 4 .xlsx) у розділі «Джерела».')); return; }
+    if (!ST.base.algorithm) { m.appendChild(h('div', { class: 'card' }, 'Немає «Типового алгоритму БЗВП». Додайте його (.xlsx) у розділі «Джерела».')); return; }
     if (!SET.groups.length) { SET.groups = [{ name: 'Група 1', start: ymd(new Date()) }]; saveSet(); }
     const PL = ST.planSt = ST.planSt || { period: 'week', from: ymd(mondayOf(new Date())), onlyMine: false };
     // групи
@@ -1992,12 +1999,12 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
       SET.groups.forEach((g, i) => {
         const n = h('input', { type: 'text', value: g.name, 'aria-label': 'Назва групи' }); n.addEventListener('change', () => { g.name = n.value; saveSet(); drawPlan(); });
         const s = h('input', { type: 'date', value: g.start, 'aria-label': 'Перший день' }); s.addEventListener('change', () => { g.start = s.value; saveSet(); drawPlan(); });
-        glist.appendChild(h('div', { class: 'row', style: { marginBottom: '6px' } }, h('div', { class: 'col grow' }, i === 0 ? h('label', { class: 'l' }, 'Назва групи') : null, n), h('div', { class: 'col' }, i === 0 ? h('label', { class: 'l' }, 'День 1 (початок навчання)') : null, s), h('button', { class: 'btn sm danger', disabled: SET.groups.length < 2, onclick: () => { SET.groups.splice(i, 1); saveSet(); drawG(); drawPlan(); } }, '✕')));
+        glist.appendChild(h('div', { class: 'row', style: { marginBottom: '6px' } }, h('div', { class: 'col grow' }, i === 0 ? h('label', { class: 'l' }, 'Назва групи') : null, n), h('div', { class: 'col' }, i === 0 ? h('label', { class: 'l' }, (ST.base.algorithm && ST.base.algorithm.start === 0 ? 'День 0 — перший день (перезавантаження)' : 'День 1 (початок навчання)')) : null, s), h('button', { class: 'btn sm danger', disabled: SET.groups.length < 2, onclick: () => { SET.groups.splice(i, 1); saveSet(); drawG(); drawPlan(); } }, '✕')));
       });
       glist.appendChild(h('button', { class: 'btn sm', id: 'btnAddGroup', onclick: () => { const last = SET.groups[SET.groups.length - 1]; const d = new Date(((last && last.start) || ymd(new Date())) + 'T00:00:00'); d.setDate(d.getDate() + 7); SET.groups.push({ name: `Група ${SET.groups.length + 1}`, start: ymd(d) }); saveSet(); drawG(); drawPlan(); } }, '+ Додати групу'));
     };
     drawG(); gcard.appendChild(glist);
-    gcard.appendChild(help('Як налаштувати плани?', ['Для кожної групи вкажіть <b>День 1</b> — дату, коли група почала навчання (день перезавантаження).', 'Оберіть період: <b>тиждень</b>, <b>місяць</b> або <b>весь курс</b>, і дату початку.', 'Увімкніть <b>«Лише мої предмети»</b> і позначте свої предмети — побачите тільки свої заняття в усіх групах.', 'Клацніть клітинку з заняттям — відкриється конструктор із цим заняттям.', '<b>«Створити конспекти за період»</b> — один архів з усіма план-конспектами (і презентаціями) на тиждень/місяць. Якщо є ваша збережена редакція заняття — береться вона.']));
+    gcard.appendChild(help('Як налаштувати плани?', ['Для кожної групи вкажіть дату першого дня навчання — дня перезавантаження. За новою Програмою (V-6, ЗМ №1-2) це <b>День 0</b>, далі дні 1–50 за Додатком 2.', 'Оберіть період: <b>тиждень</b>, <b>місяць</b> або <b>весь курс</b>, і дату початку.', 'Увімкніть <b>«Лише мої предмети»</b> і позначте свої предмети — побачите тільки свої заняття в усіх групах.', 'Клацніть клітинку з заняттям — відкриється конструктор із цим заняттям.', '<b>«Створити конспекти за період»</b> — один архів з усіма план-конспектами (і презентаціями) на тиждень/місяць. Якщо є ваша збережена редакція заняття — береться вона.']));
     m.appendChild(gcard);
     // фільтри
     const subjects = Array.from(new Set(ST.base.program.courses.flatMap(c => c.subjects.map(s => s.name))));
@@ -2043,7 +2050,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
         gs.forEach((gr, gi) => {
           const tr = h('tr', { class: row.date.toDateString() === today ? 'today' : '' });
           if (gi === 0) tr.appendChild(h('td', { class: 'date', rowspan: gs.length }, row.date.toLocaleDateString('uk-UA', { weekday: 'short', day: '2-digit', month: '2-digit' })));
-          tr.appendChild(h('td', { class: 'date', style: { fontWeight: 600 } }, gr.g.name, gr.day ? h('div', { class: 'small muted' }, `день ${gr.day}`) : h('div', { class: 'small muted' }, gr.day === null ? 'немає занять' : '')));
+          tr.appendChild(h('td', { class: 'date', style: { fontWeight: 600 } }, gr.g.name, gr.day != null ? h('div', { class: 'small muted' }, `день ${gr.day}`) : h('div', { class: 'small muted' }, gr.day === null ? 'немає занять' : '')));
           if (!gr.slots) { tr.appendChild(h('td', { class: 'off', colspan: HOURS.length }, '—')); tb.appendChild(tr); return; }
           const byH = {}; for (const s of gr.slots) { const k = hourKey(s.hour); (byH[k] = byH[k] || []).push(...s.items); }
           let i = 0;
@@ -2140,7 +2147,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
         h('div', null, 'Програма'), h('div', null, `${b.program.title} ${b.program.code || ''} — ${BZ.allLessons(b.program).length} занять`),
         h('div', null, 'ДМ до СТІ / СТІ'), h('div', null, `${b.docs.filter(d => d.kind === 'ДМ').length} ДМ, ${b.docs.filter(d => d.kind === 'СТІ').length} СТІ, ${b.docs.filter(d => d.kind === 'Інше').length} інших`),
         h('div', null, 'Шаблони'), h('div', null, ['lecture', 'practice', 'presentation'].map(k => `${({ lecture: 'лекція', practice: 'практика', presentation: 'презентація' })[k]}: ${tp[k] ? '✓ ' + tp[k].name : '— немає'}`).join(' · ')),
-        h('div', null, 'Типовий алгоритм'), h('div', null, b.algorithm ? `✓ ${b.algorithm.days.length} днів` : '— немає'),
+        h('div', null, 'Типовий алгоритм'), h('div', null, b.algorithm ? `✓ ${b.algorithm.days.length} днів${b.algorithm.start === 0 ? ' (0–' + (b.algorithm.days.length - 1) + ')' : ''}` : '— немає'),
         h('div', null, 'Зразки конспектів'), h('div', null, `${(b.examples || []).length}`),
         h('div', null, 'Оновлено'), h('div', null, `${b.updated ? new Date(b.updated).toLocaleString('uk-UA') : '—'} (${ST.baseSource || ''})`)));
     } else st.appendChild(h('p', null, 'База ще не завантажена.'));
@@ -2241,6 +2248,7 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
   }
   function srcAlg(box) {
     const a = ST.base.algorithm; if (!a) { box.appendChild(h('p', null, 'Немає.')); return; }
+    if (a.source) box.appendChild(h('p', { class: 'small muted' }, 'Джерело: ' + a.source));
     const tbl = h('table', { class: 'plan' }, h('thead', null, h('tr', null, h('th', null, 'День'), h('th', null, 'Курс'), h('th', null, 'Заняття (за годинами)'))), h('tbody', null, ...a.days.map(d => h('tr', null, h('td', null, d.day), h('td', { style: { textAlign: 'left' } }, d.course), h('td', { style: { textAlign: 'left' } }, Array.from(new Set(d.slots.map(s => `${s.hour}: ${s.text.replace(/\s+/g, ' ')}`))).join(' · ').slice(0, 500))))));
     box.appendChild(h('div', { style: { overflow: 'auto', maxHeight: '600px' } }, tbl));
   }
@@ -2436,7 +2444,13 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
   async function setBase(b, src) { b.updated = Date.now(); ST.base = b; ST.baseSource = src; await DB.set('base', await pack(b)); await DB.set('baseSource', src); refreshChips(); }
   async function loadBase() {
     let raw = await DB.get('base').catch(() => null);
-    if (raw) { try { ST.base = await unpack(raw); ST.baseSource = (await DB.get('baseSource')) || 'збережена'; return; } catch (e) { console.warn(e); } }
+    if (raw) { try { ST.base = await unpack(raw); ST.baseSource = (await DB.get('baseSource')) || 'збережена';
+      const need = window.BZ_BASE_REV || '';
+      if (need && (ST.base.rev || '') < need) {
+        if (window.BZ_EMBED) { ST.base = await unpack(b64ToU8(window.BZ_EMBED)); ST.baseSource = 'вбудована'; await DB.del('base'); ST.baseUpdatedNote = 'База оновлена до актуальної Програми (' + need.slice(11) + '). Ваші редакції збережені.'; }
+        else ST.baseOld = true;
+      }
+      return; } catch (e) { console.warn(e); } }
     if (window.BZ_EMBED) { ST.base = await unpack(b64ToU8(window.BZ_EMBED)); ST.baseSource = 'вбудована'; return; }
     ST.base = null;
   }
@@ -2448,6 +2462,8 @@ ${opt.sources && m.sources && m.sources.length ? `<div class="srcs"><b>Джер�
     if (!ST.base) ST.view = 'create';
     renderShell(); render();
     if (!SET.toured) tour();
+    if (ST.baseUpdatedNote) toast(ST.baseUpdatedNote);
+    if (ST.baseOld) toast('Вийшла нова база (Програма ' + (window.BZ_BASE_REV || '').slice(11) + '). Відкрийте новий файл «БЗВП-база.bzvp»: Джерела → «⬆ Відкрити пакет бази».', true);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
     window.BZAPP = { ST, SET, go, doGenerate, render };
   }
