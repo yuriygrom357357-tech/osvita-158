@@ -57,16 +57,37 @@ footer a{font-size:15px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--accent);color:#14100a;font:600 15px/1.3 var(--body);padding:12px 18px;transition:.25s;z-index:9;pointer-events:none}
 .toast.on{opacity:1;transform:translateX(-50%)}
 @media (max-width:560px){.grid{grid-template-columns:1fr}.vgrid{grid-template-columns:1fr 1fr;gap:12px}.vgrid h3{font-size:17px}.vgrid .meta{padding:12px}.vgrid .meta p{display:none}.hero{min-height:540px}}
+
+/* --- перехід між сторінками і ярлик --- */
+.switch{display:block;box-sizing:border-box;width:100%;max-width:70ch;margin-top:16px;padding:13px 18px;text-align:center;text-decoration:none;background:var(--accent);color:#14100a;font:700 15px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;transition:filter .15s}
+.switch:hover{filter:brightness(1.08)}
+.pin{position:absolute;top:16px;right:16px;z-index:3;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border:1px solid rgba(242,181,58,.55);border-radius:40px;background:rgba(11,13,12,.78);backdrop-filter:blur(6px);color:var(--fg);font:600 12px/1.15 var(--body);text-align:left;cursor:pointer}
+.pin img{width:44px;height:44px;border-radius:50%;display:block}
+.pin:hover{border-color:var(--accent)}
+.pinbox{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72)}
+.pinbox[hidden]{display:none}
+.pinbox .card{max-width:460px;width:100%;background:var(--surface);border:1px solid rgba(242,181,58,.5);border-left:6px solid var(--accent);padding:22px 22px 18px;color:var(--fg);font:400 15px/1.55 var(--body)}
+.pinbox h3{margin:0 0 10px;font:700 22px/1.1 var(--disp);text-transform:uppercase;letter-spacing:.03em}
+.pinbox ol{margin:0 0 12px;padding-left:20px}
+.pinbox .row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.pinbox .row a,.pinbox .row button,.pinbox .close{font:600 14px/1 var(--body);padding:11px 14px;border:1px solid var(--accent);background:transparent;color:var(--accent);text-decoration:none;cursor:pointer}
+.pinbox .row .main{background:var(--accent);color:#14100a}
+.pinbox .close{margin-top:12px;border-color:rgba(236,232,220,.3);color:var(--muted)}
+footer a.big{display:inline-block;margin-top:4px;padding:14px 26px;border:2px solid var(--accent);text-decoration:none;font:700 clamp(20px,3vw,26px)/1.1 var(--disp);text-transform:uppercase;letter-spacing:.04em}
+footer a.big:hover{background:var(--accent);color:#14100a}
+@media (max-width:560px){.hero .wrap{padding-top:72px}.pin{top:12px;right:12px;padding:5px 10px 5px 5px;font-size:11px}.pin img{width:36px;height:36px}}
 </style>
+<link rel="manifest" href="icons/video.webmanifest"><link rel="icon" type="image/png" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#0b0d0c"><meta name="apple-mobile-web-app-title" content="158 Відео">
 </head>
 <body>
-<header class="hero"><div class="wrap">
+<header class="hero"><button class="pin" id="pin" type="button" aria-label="Ярлик на робочий стіл"><img src="icons/icon-192.png" alt=""><span>Ярлик на<br>робочий стіл</span></button><div class="wrap">
   <div class="unit"><span class="num">158</span><span class="txt"><b>Навчальний центр</b><small>Збройні Сили України</small></span></div>
   <div class="eyebrow">Відеотека</div>
   <h1>Відео 158<br>навчального центру</h1>
   <p class="lede">Відеозвіти з полігону, запрошення на службу, наші проєкти та гумор — усе в одному місці.</p>
   <nav><a href="#presentation">Презентація центру</a><a href="#reports">Відеозвіти</a><a href="#lessons">Відеопрезентації</a><a href="#recruit">Реклама та рекрутинг</a><a href="#projects">Білявійськові проєкти</a><a href="#other">Інше</a></nav>
   <p class="howto">Як користуватися: натисніть на відео, щоб переглянути. «Поділитися» копіює посилання саме на це відео — його можна надіслати у месенджер. «Завантажити» зберігає ролик на телефон або комп'ютер.</p>
+  <a class="switch" href="https://yuriygrom357357-tech.github.io/osvita-158/">Перейти на сторінку додатків →</a>
 </div></header>
 <section id="presentation"><div class="wrap"><div class="eyebrow">Презентація центру</div><h2>158 навчальний центр</h2><p class="slede">Хто ми і як готуємо воїнів: від першого дня цивільної людини в центрі — до інструкторів з бойовим досвідом, сучасних методик і власних цифрових розробок.</p><div class="grid"><article class="vcard" id="v-prezentatsiia-ua">
   <div class="player"><video controls preload="none" playsinline poster="poster/prezentatsiia.jpg" src="v/prezentatsiia-ua.mp4?v=4"></video><span class="len">1:57</span></div>
@@ -169,7 +190,7 @@ footer a{font-size:15px}
 
 <footer><div class="wrap">
   <p class="sign">За ініціативою та на базі 158-го навчального центру</p>
-  <a href="https://yuriygrom357357-tech.github.io/osvita-158/">Цифрові розробки центру →</a>
+  <a class="big" href="https://yuriygrom357357-tech.github.io/osvita-158/">Цифрові розробки центру →</a>
 </div></footer>
 <div class="toast" id="toast"></div>
 <script>
@@ -185,5 +206,29 @@ document.querySelectorAll('.share').forEach(b=>b.addEventListener('click',async(
 }));
 const mark=()=>{const h=location.hash.slice(1);if(!h.startsWith('v-'))return;const c=document.getElementById(h);if(!c)return;document.querySelectorAll('.vcard.hl').forEach(x=>x.classList.remove('hl'));c.classList.add('hl');c.scrollIntoView({block:'center'})};
 addEventListener('hashchange',mark);addEventListener('load',mark);
+</script>
+<div class="pinbox" id="pinbox" hidden role="dialog" aria-modal="true"><div class="card"><div id="pinbody"></div><button type="button" class="close">Закрити</button></div></div>
+<script>
+(function(){
+var NAME="158 \u041d\u0426 \u2014 \u0412\u0456\u0434\u0435\u043e", URL_="https://yuriygrom357357-tech.github.io/osvita-158/video/", ICO="https://yuriygrom357357-tech.github.io/osvita-158/video/icons/shortcut.ico", dp=null;
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;});
+var box=document.getElementById('pinbox'), body=document.getElementById('pinbody');
+function dl(fname,text,type){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=fname;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}
+function close(){box.hidden=true;}
+box.addEventListener('click',function(e){if(e.target===box||e.target.classList.contains('close'))close();});
+document.getElementById('pin').addEventListener('click',function(){
+  if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;});return;}
+  var ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), andr=/Android/.test(ua), inapp=/FBAN|FBAV|Instagram|Telegram|WhatsApp|Line\//.test(ua);
+  var h='';
+  if(matchMedia('(display-mode: standalone)').matches){h='<h3>Ярлик уже встановлено</h3><p>Ви відкрили сторінку з ярлика — усе працює.</p>';}
+  else if(ios){h='<h3>Ярлик на iPhone / iPad</h3><ol><li>Відкрийте цю сторінку в <b>Safari</b>.</li><li>Натисніть кнопку <b>«Поділитися»</b> (квадрат зі стрілкою вгору).</li><li>Виберіть <b>«На екран „Додому“»</b> і натисніть <b>«Додати»</b>.</li></ol><p>На екрані з’явиться значок «'+NAME+'».</p>';}
+  else if(andr){h='<h3>Ярлик на телефон</h3>'+(inapp?'<p><b>Спершу відкрийте сторінку в Chrome:</b> меню ⋮ → «Відкрити в браузері».</p>':'')+'<ol><li>У Chrome натисніть меню <b>⋮</b> (праворуч угорі).</li><li>Виберіть <b>«Додати на головний екран»</b> або <b>«Встановити застосунок»</b>.</li><li>Підтвердьте — значок «'+NAME+'» з’явиться на екрані.</li></ol>';}
+  else{h='<h3>Ярлик на робочий стіл</h3><p>Завантажте ярлик і перетягніть його на робочий стіл. Подвійне натискання — і ви на сторінці.</p><div class="row"><button type="button" class="main" data-k="win">Для Windows</button><button type="button" data-k="mac">Для Mac</button></div><p style="font-size:13px;color:var(--muted)">У Chrome або Edge також можна натиснути значок «Встановити» праворуч в адресному рядку — сторінка відкриватиметься окремим вікном.</p>';}
+  body.innerHTML=h; box.hidden=false;
+  var w=body.querySelector('[data-k=win]'), m=body.querySelector('[data-k=mac]');
+  if(w)w.onclick=function(){dl(NAME+'.url','[InternetShortcut]\r\nURL='+URL_+'\r\nIconFile='+ICO+'\r\nIconIndex=0\r\n','application/octet-stream');};
+  if(m)m.onclick=function(){dl(NAME+'.webloc','<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>'+URL_+'</string></dict></plist>\n','application/octet-stream');};
+});
+})();
 </script>
 </body></html>
